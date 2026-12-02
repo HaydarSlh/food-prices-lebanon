@@ -1,0 +1,40 @@
+# CI (plan section 11, the bonus extension): on every push and pull request, on a fresh
+# Ubuntu machine, run the four unit tests, then the whole pipeline on the small real samples
+# in tests/fixtures/raw (no network), twice: the second run must succeed on the same data.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Unit tests U1 to U4
+        run: pytest -v
+
+      - name: Pipeline on the fixtures (first run)
+        run: python run_pipeline.py --skip-extract --raw-dir tests/fixtures/raw --db ci.duckdb
+
+      - name: Same command again (re-run)
+        run: python run_pipeline.py --skip-extract --raw-dir tests/fixtures/raw --db ci.duckdb
+
+      - name: Keep the run log
+        if: always()            # also when a step failed: the log says why
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-log
+          path: logs/
