@@ -7,6 +7,7 @@ Grain of the fact table: one retail price per market, commodity and month.
   dim_market       market_key, one row per WFP market
   dim_commodity    commodity_key, one row per WFP food commodity
   mart_food_index  (scope, month): the chained "All food" index (decision D13)
+  mart_commodity_price  (commodity, month): median dollar prices over markets (BR5, chart 3)
 
 Surrogate keys are deterministic: 1, 2, 3, ... in the order of WFP's numeric ids, so the same
 data always gives the same keys. Nothing here reads the clock: run_date is an argument.
@@ -32,6 +33,8 @@ TABLE_COLUMNS = {
                    "real_price_lbp", "fx_lbp_per_usd", "usd_market", "usd_official",
                    "usd_official_per_unit", "is_outlier", "run_date"],
     "mart_food_index": ["scope", "month", "food_index", "n_pairs", "n_commodities"],
+    "mart_commodity_price": ["commodity", "month", "median_usd_market",
+                             "median_usd_official_per_unit", "n_markets"],
 }
 
 
@@ -121,3 +124,12 @@ def build_mart_food_index(food_index: pd.DataFrame) -> pd.DataFrame:
     mart["month"] = mart["month"].dt.date
     log.info("star mart_food_index | %d scopes x %d months", mart["scope"].nunique(), mart["month"].nunique())
     return mart[TABLE_COLUMNS["mart_food_index"]]
+
+
+def build_mart_commodity_price(commodity_price: pd.DataFrame) -> pd.DataFrame:
+    """mart_commodity_price from BR5 (rules.br5_commodity_price), with month stored as a DATE."""
+    mart = commodity_price.copy()
+    mart["month"] = mart["month"].dt.date
+    log.info("star mart_commodity_price | %d commodities x %d months", mart["commodity"].nunique(),
+             mart["month"].nunique())
+    return mart[TABLE_COLUMNS["mart_commodity_price"]]

@@ -109,3 +109,29 @@ National) × 92 months (January 2019 to August 2026), no NULL month. 19 of the 2
 commodities have no January 2019 price (bread, rice, sugar, flour among them), so a
 single-commodity index could not start at 100 for them; the dashboard's commodity filter shows
 prices per standard unit instead (chart 3).
+
+## BR5: one dollar price per commodity and month (chart 3)
+
+For each commodity and month, over the markets that priced it:
+
+`median_usd_market = median(usd_market)`
+
+`median_usd_official_per_unit = median(usd_official_per_unit)`
+
+`n_markets = number of markets with a price`
+
+Stored in `mart_commodity_price` (`commodity`, `month`): 29 food commodities, every month from
+2012, 2,279 rows (run of 2026-12-01). Chart 3 plots the two medians and shows `n_markets` on hover.
+
+**Why the median, not the mean:** a wrong price in a minority of markets does not move it.
+A market with no value (NULL) is left out of the median.
+
+**What it cannot do:** correct a month in which most markets jump together. Tomato paste in
+April 2021: 21 of 22 markets at about 10 times March and May, so the median jumps too
+(US$ 1.15 → 13.57 → 1.35 per kg, March to May). Such rows are flagged `is_outlier` in
+`fact_price` and kept (plan, section 4).
+
+**The number of markets changes:** up to 27 markets until May 2023, then WFP publishes 8
+governorate series. Eggs, April to July 2023: US$ 0.114, 0.099, 0.112, 0.120 each (market rate),
+with n_markets 26, 27, 8, 8: the median moves smoothly across the switch. Chart 3 marks June 2023
+with a dashed line.
