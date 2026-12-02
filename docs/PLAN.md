@@ -78,6 +78,28 @@ repeats the one decision that must appear in the report and slides.
   exit 1; a missing World Bank page → T1 fails, recorded in `dq_test_results`, exit 1; no
   warehouse table written, HDX state untouched. `pytest -v`: 4 passed in 1.6 s; U1 and U4 shown
   to fail on the bugs they guard against (line 2 dropped; publish appending).
+- 2 Dec: PR #3 (step 4) merged.
+- 2 Dec: **step 5** (branch `dashboard-answer-and-pipeline-tabs`): the Dash app, `python -m dashboard.app`
+  (http://127.0.0.1:8050). Files: `dashboard/app.py` (layout, callbacks), `data.py` (every query,
+  short read-only connections, 3 tries if the file is locked), `figures.py` (charts, tables, tiles),
+  `run_button.py` (Popen, lock file), `assets/style.css`, `assets/architecture.svg`.
+  Answer tab: "data as of" line, 2 KPI tiles, charts 1 to 3, each chart with a "Table view".
+  Chart 2 also shows "National" as a bar, so the selected scope is always highlighted. A commodity
+  with no price since January 2019 (Spinach, last price December 2016) shows a message instead of
+  an empty chart. Display arithmetic only in the queries (index / 100 for "×N", index - 100 for
+  "% since January 2019", the ratio of two months for the change in one month).
+  Pipeline tab: Run button, architecture diagram, last runs, row accounting bars, the tests of
+  the latest run, the quarantine. Colours from the dataviz reference palette (slots 1 to 3,
+  validated for colour-blind readers); light mode only.
+  Checked in the browser: Run with saved files, run date 2026-12-01: log shown live, button
+  disabled, lock file created then removed, "success", both tabs reloaded (5th run_log row).
+  A failing run (scratch run date 2026-11-30, warehouse held open by another process): red
+  message, exit code 1, the log's traceback shown, button enabled again, lock removed. Lock already
+  present and a bad date: refused with a message.
+  Finding: DuckDB lets only one process open the file for writing, and a read-only reader also
+  blocks a writer. The dashboard's connections last milliseconds, but `warehouse.connect` in the
+  pipeline does not retry, so a click exactly during a publish could fail that run (it is then
+  recorded as failed and can be run again).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -96,7 +118,8 @@ repeats the one decision that must appear in the report and slides.
 3. ~~Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5~~ (done, branch
    `warehouse-star-schema`, PR #2), with `mart_commodity_price` (BR5) for chart 3.
 4. ~~`run_pipeline.py` with `run_log`; unit tests U1 to U4~~ (done, branch `pipeline-runner-and-unit-tests`).
-5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
+5. ~~Dash app: Answer tab and Pipeline tab with the Run button (section 9)~~ (done, branch
+   `dashboard-answer-and-pipeline-tabs`).
 6. CI with fixtures (section 11). README. Fresh-clone test.
 7. Report, slides, rehearsal (section 12).
 
