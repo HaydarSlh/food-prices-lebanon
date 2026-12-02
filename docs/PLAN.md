@@ -39,6 +39,22 @@ repeats the one decision that must appear in the report and slides.
   recomputation of each rule; real = nominal in January 2019; May 2022 official/market dollar
   ratio 19.2 (matches profiling); anti-join report, `many_to_one` guard and missing-base-month
   guard with broken inputs.
+- 2 Dec: BR2 also gives `usd_official_per_unit` (decided 2 Dec: chart 3 compares it with
+  `usd_market`; `usd_official` kept per pack for traceability). Added to `fact_price` (section 7).
+- 2 Dec: **BR4** in `src/transform/rules.py`: CPI and food CPI indices, exchange-rate index
+  (national rate = median of the 27 RTP markets, identical in practice) and the chained food
+  index (`chained_index`, `br4_food_index_mart`: 270 series = 9 scopes × 30 commodity choices,
+  92 months, 7 s). Checked on hand-made cases (plan's example 100 → 104.9 → 115.4 → 113.1,
+  commodity appearing/disappearing, gap month, geometric means, no base price, symmetry).
+  August 2026, January 2019 = 100: food index National 6,323 (× 63), CPI × 82, food CPI × 328,
+  exchange rate × 59; governorates from 5,142 (Akkar) to 7,300 (Beirut). No NULL month in any
+  governorate's "All food" index. **180 of 270 series are all NULL**: single commodities with no
+  January 2019 price (19 of 29, incl. bread, rice, sugar, flour). Resolved by D13 (option D): the
+  mart keeps only "All food", 9 scopes × 92 months, none NULL.
+- 2 Dec: logged cross-checks (`src/quality/crosschecks.py`): RTP vs WFP Beirut rate, largest gap
+  2.83% over 76 months (warn above 10%); IMF yearly-average inflation vs World Bank, 2013 to 2025,
+  identical to 0.00 points (warn above 0.5). Warnings checked with broken inputs.
+- 2 Dec: git: one branch per step, PR to `main` (HaydarSlh/food-prices-lebanon).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -52,16 +68,16 @@ repeats the one decision that must appear in the report and slides.
       out of git (it is under `data/`).
    e. (done) Fallback if the IMF API fails on a run (D9): reuse the newest saved IMF answer with a
       WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
-2. ~~Joins J1, J2 and BR1 to BR3~~ (done). **Next:** BR4, the CPI and exchange-rate indices and the
-   chained food index (sections 5.3, 5.4); the logged cross-checks of section 6 (RTP vs WFP
-   Beirut rate, IMF vs World Bank yearly inflation).
+2. ~~Joins, business rules BR1 to BR4, chained food index, cross-checks~~ (done, branch
+   `business-rules-and-food-index`, PR #1 to `main`), including D13 (option D).
 3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
 4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
 6. CI with fixtures (section 11). README. Fresh-clone test.
 7. Report, slides, rehearsal (section 12).
 
-**Schedule from today**
+**Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to
+`main` per step; only the deadline holds)
 
 | Day | Work |
 | --- | --- |
@@ -104,6 +120,7 @@ claims one causes another.
 | D9 | Fallback (changed 2 Dec): if the IMF request fails, reuse the newest saved IMF raw answer (an earlier run date, both series present and readable) with a WARNING; if none exists, stop the run. The World Bank yearly CPI is no longer a fallback, only the yearly cross-check |
 | D11 | Chart 1 uses a linear axis from 0 (Week 7 rule) |
 | D12 | Two KPI tiles at the top of the Answer tab |
+| D13 | 2 Dec, option D: `mart_food_index` keeps only the "All food" index (8 governorates + National). The governorate filter drives chart 1, chart 2 and the KPI tiles; the commodity filter drives chart 3 only (prices per standard unit, all 29 food commodities). No single-commodity index: 19 of 29 commodities have no January 2019 price |
 | Tests | Exactly **5 data tests** (T1 to T5) and **4 unit tests** (U1 to U4) |
 | UI | Dash app with two tabs: Answer and Pipeline; the Pipeline tab has a Run button |
 
@@ -202,6 +219,65 @@ Food CPI 2019-01 = 113.3, 2026-08 = 37,122.0.
 inflation 2000 to 2008 (kept as NULL, logged); official rate has none (1,507.5 to 2022,
 13,875.6 in 2023, 89,500 after).
 
+### 4.1 Food index ×63 vs CAS food CPI ×328: three checks (2 Dec, run of 2026-12-01)
+
+August 2026, January 2019 = 100: WFP chained food index (National, all food) 6,323 (×63.2);
+CAS food CPI 32,776 (×327.8); CAS CPI all items 8,222 (×82.2); market dollar 5,908 (×59.1).
+**Conclusion (descriptive):** the gap is between the two sources, not in our method. Direct
+price ratios with no chaining sit near our index (×49 to ×97), far from ×328. Our chain drifts
+downward somewhat (cabbage most), a limitation for the report.
+
+**Check 1: direct ratios, August 2026 / January 2019, LBP per standard unit** (national medians;
+"same markets" = markets priced in both months)
+
+| Commodity | Jan 2019 | Aug 2026 | Direct | Same markets (n) | Chained (same commodity) | Chained / direct | Direct in US$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Cabbage (kg) | 750 | 37,074 | ×49.4 | ×50.2 (3) | ×23.9 | 0.48 | ×0.84 |
+| Eggs (each) | 180 | 11,602 | ×64.5 | ×63.5 (7) | ×65.5 | 1.02 | ×1.09 |
+| Oil, sunflower (L) | 2,098 | 202,467 | ×96.5 | ×96.5 (6) | ×78.0 | 0.81 | ×1.63 |
+
+- Geometric mean of the three direct ratios: ×67.5; of the three chained: ×50 (about 26% lower).
+- Same-market ratios equal the national-median ratios: the June 2023 switch to one series per
+  governorate does not distort them.
+- **For the limitations section:** the chain halves cabbage (volatile, seasonal), trims oil by 19%,
+  leaves eggs unchanged. Chained indices without weights drift; here the drift is downward.
+
+**Check 2: year by year, December (2026: August), January 2019 = 100**
+
+| | Food index (WFP) | Food CPI (CAS) | CPI all (CAS) | Dollar (RTP) |
+| --- | --- | --- | --- | --- |
+| 2019 | 109 | 108 | 108 | 136 |
+| 2020 | 253 | 541 | 265 | 546 |
+| 2021 | 1,015 | 2,916 | 859 | 1,716 |
+| 2022 | 2,197 | 7,084 | 1,908 | 2,864 |
+| 2023 | 5,234 | 21,789 | 5,575 | 5,921 |
+| 2024 | 5,723 | 26,618 | 6,585 | 5,908 |
+| 2025 | 6,012 | 30,515 | 7,390 | 5,908 |
+| 2026-08 | 6,323 | 32,776 | 8,222 | 5,908 |
+
+Change within each year (× on the previous year-end): 2020 food index ×2.31, food CPI ×5.02,
+dollar ×4.02; 2021 ×4.01, ×5.39, ×3.14; 2023 ×2.38, ×3.08, ×2.07; 2024 to 2026 the dollar is flat
+while the food CPI still rises ×1.22, ×1.15, ×1.07 (food index ×1.09, ×1.05, ×1.05). The gap opens
+in 2020 to 2021 and keeps widening after 2023.
+
+**Check 3: index ÷ dollar index (prices in US$ terms, January 2019 = 1.00)** (for the results section)
+
+| | Food index ÷ dollar | Food CPI ÷ dollar | CPI all ÷ dollar |
+| --- | --- | --- | --- |
+| 2019 | 0.81 | 0.79 | 0.79 |
+| 2020 | 0.46 | 0.99 | 0.48 |
+| 2021 | 0.59 | 1.70 | 0.50 |
+| 2022 | 0.77 | 2.47 | 0.67 |
+| 2023 | 0.88 | 3.68 | 0.94 |
+| 2024 | 0.97 | 4.51 | 1.11 |
+| 2025 | 1.02 | 5.17 | 1.25 |
+| 2026-08 | 1.07 | 5.55 | 1.39 |
+
+WFP food prices in dollars fell to about half in 2020 (prices lagged the collapsing lira) and are
+back near their January 2019 level (×1.07); CAS's food CPI in dollars is ×5.55. Possible reasons to
+state without claiming a cause: different baskets (29 WFP staples, mostly imported or packaged,
+in WFP's markets, vs CAS's weighted national food basket) and different methods.
+
 ---
 
 ## 5. Transform
@@ -240,19 +316,22 @@ Parameters (`base_month`, `as_of`) are arguments, never read from the clock.
 | Rule | Definition |
 | --- | --- |
 | BR1 | `price_per_unit_lbp = price_lbp / qty_in_std_unit` |
-| BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price) |
+| BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price); `usd_official_per_unit = usd_official / qty_in_std_unit` (WFP's official-rate dollar price on the same unit, for chart 3). `usd_official` stays per pack, as WFP delivered it, for traceability |
 | BR3 | `real_price_lbp = price_per_unit_lbp × CPI(base_month) / CPI(month)` |
 | BR4 | Indices, January 2019 = 100: the chained food index (5.4); CPI index = CPI / CPI(base) × 100 for overall and food CPI; exchange-rate index = rate / rate(base) × 100 |
 
 ### 5.4 The chained food index (BR4), exactly
 
-For a scope S (one governorate, or the whole country) and optionally one commodity:
+For a scope S (one governorate, or the whole country), all food commodities of S together
+(decision D13: no single-commodity index):
 1. For month t, take every (market, commodity) in S priced in t and in the previous priced month.
 2. Change per pair = price(t) / price(previous).
 3. Per commodity: geometric mean of its pairs' changes.
-4. Month change = geometric mean over commodities (one commodity when filtered).
+4. Month change = geometric mean over commodities.
 5. Index(base_month) = 100; Index(t) = Index(previous) × month change.
-6. A month with no matched pairs: index NULL; the next month compares with the last priced month.
+6. A month with no matched pairs: index NULL; the next month compares with the last month that has an index.
+   A scope with no price in the base month cannot start (never the case: all 8 governorates have
+   January 2019 prices).
 The national index runs the same chain over all markets; it is never the mean of governorate indices.
 Store `n_pairs` and `n_commodities` per month so the dashboard can show coverage.
 Prices before the base month are kept in the warehouse but the chain starts at the base month.
@@ -285,11 +364,11 @@ Grain of the fact table: **one retail price per market, commodity and month.**
 
 | Table | Key | Columns |
 | --- | --- | --- |
-| `fact_price` | (`date_key`, `market_key`, `commodity_key`) | `price_lbp`, `price_per_unit_lbp`, `real_price_lbp`, `fx_lbp_per_usd`, `usd_market`, `usd_official`, `is_outlier`, `run_date` |
+| `fact_price` | (`date_key`, `market_key`, `commodity_key`) | `price_lbp`, `price_per_unit_lbp`, `real_price_lbp`, `fx_lbp_per_usd`, `usd_market`, `usd_official` (per pack, as delivered), `usd_official_per_unit`, `is_outlier`, `run_date` |
 | `dim_date` | `date_key` = YYYYMM | `month_start`, `year`, `quarter`, `month_name`, `cpi`, `cpi_index`, `food_cpi_index`, `fx_lbp_per_usd`, `fx_index`, `official_rate` |
 | `dim_market` | `market_key` | `market_id`, `market_name`, `district`, `governorate`, `latitude`, `longitude` |
 | `dim_commodity` | `commodity_key` | `commodity_id`, `commodity_name`, `category`, `unit_raw`, `std_unit`, `qty_in_std_unit` |
-| `mart_food_index` | (`scope`, `commodity`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = governorate or "National"; `commodity` = name or "All food" |
+| `mart_food_index` | (`scope`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = one of the 8 governorates or "National"; always all food (D13), so there is no commodity column. 9 scopes × 92 months (2019-01 to the latest price month) |
 | `quarantine`, `dq_test_results`, `run_log` | | operations tables |
 
 - Surrogate keys are deterministic (ordered by the WFP natural ids), so a re-run gives the same keys.
@@ -320,13 +399,18 @@ python run_pipeline.py --run-date 2026-12-07 [--skip-extract] [--force-download]
 
 Open a short read-only DuckDB connection per query and close it (the pipeline may be writing).
 
-**Answer tab** (filters: governorate dropdown incl. "National"; commodity dropdown incl. "All food")
+**Answer tab**. Two filters (D13): the **governorate** dropdown (8 governorates + "National") drives
+the KPI tiles, chart 1 and chart 2; the **commodity** dropdown (all 29 food commodities, from
+`dim_commodity`) drives chart 3 only.
 - "Data as of" line: last successful `run_date` from `run_log` and the latest price month.
 - KPI tile 1: food index today as "×N since January 2019", with the dollar and CPI multiples under it.
 - KPI tile 2: food index change vs previous month, with the month before for comparison.
 - Chart 1 (line, linear axis from 0): food index, CPI index, exchange-rate index since 2019-01.
 - Chart 2 (sorted horizontal bars): % change since 2019-01 per governorate; the selected one highlighted.
-- Chart 3 (line): market-rate dollar price vs WFP official-rate dollar price for the chosen commodity.
+- Chart 3 (line): `usd_market` vs `usd_official_per_unit` (both US$ per standard unit, e.g. per kg) for
+  the chosen commodity, from `fact_price`: a price, not an index, so every commodity has data.
+  Not filtered by governorate. **Open:** a line needs one value per month across markets; how
+  to combine the markets (and in which pipeline table) is decided with the warehouse step.
 - Callbacks only filter rows and pick columns; all calculations stay in the pipeline.
 
 **Pipeline tab**
