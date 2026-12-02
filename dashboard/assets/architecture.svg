@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 330" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <!-- The architecture of the pipeline: seven boxes from left to right, joined by arrows. -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666666"/>
+    </marker>
+    <style>
+      .box  { fill: #ffffff; stroke: #c2c2c2; stroke-width: 1; }
+      .head { font-size: 14px; font-weight: 600; fill: #191919; }
+      .line { font-size: 12px; fill: #666666; }
+      .flow { stroke: #666666; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1160" height="330" fill="#ffffff"/>
+
+  <!-- 1. sources -->
+  <rect class="box" x="4" y="20" width="150" height="200" rx="6"/>
+  <text x="14" y="44" class="head">4 sources</text>
+  <text x="14" y="68" class="line">WFP food prices</text>
+  <text x="14" y="84" class="line">  (HDX, CSV)</text>
+  <text x="14" y="106" class="line">WB exchange rate</text>
+  <text x="14" y="122" class="line">  (HDX, CSV)</text>
+  <text x="14" y="144" class="line">World Bank API</text>
+  <text x="14" y="160" class="line">  (JSON, pages)</text>
+  <text x="14" y="182" class="line">IMF CPI API</text>
+  <text x="14" y="198" class="line">  (SDMX XML)</text>
+
+  <!-- 2. extract -->
+  <rect class="box" x="170" y="20" width="150" height="200" rx="6"/>
+  <text x="180" y="44" class="head">Extract</text>
+  <text x="180" y="68" class="line">raw files, untouched:</text>
+  <text x="180" y="84" class="line">data/raw/&lt;source&gt;/</text>
+  <text x="180" y="100" class="line">  &lt;run date&gt;/</text>
+  <text x="180" y="122" class="line">manifest.jsonl</text>
+  <text x="180" y="138" class="line">  (URL, size, SHA-256)</text>
+  <text x="180" y="160" class="line">retries on time-outs</text>
+  <text x="180" y="176" class="line">HDX "unchanged" check</text>
+
+  <!-- 3. stage and test -->
+  <rect class="box" x="336" y="20" width="150" height="200" rx="6"/>
+  <text x="346" y="44" class="head">Stage and test</text>
+  <text x="346" y="68" class="line">6 cleaning steps</text>
+  <text x="346" y="84" class="line">  per source</text>
+  <text x="346" y="106" class="line">T1 record counts</text>
+  <text x="346" y="122" class="line">T2 usable price</text>
+  <text x="346" y="138" class="line">  → quarantine</text>
+  <text x="346" y="154" class="line">T3 one unit per</text>
+  <text x="346" y="170" class="line">  commodity</text>
+
+  <!-- 4. joins and rules -->
+  <rect class="box" x="502" y="20" width="150" height="200" rx="6"/>
+  <text x="512" y="44" class="head">Joins and rules</text>
+  <text x="512" y="68" class="line">J1 exchange rate</text>
+  <text x="512" y="84" class="line">J2 CPI</text>
+  <text x="512" y="106" class="line">BR1 price per unit</text>
+  <text x="512" y="122" class="line">BR2 dollar prices</text>
+  <text x="512" y="138" class="line">BR3 real price</text>
+  <text x="512" y="154" class="line">BR4 indices, chained</text>
+  <text x="512" y="170" class="line">  food index</text>
+  <text x="512" y="186" class="line">BR5 median prices</text>
+
+  <!-- 5. publish -->
+  <rect class="box" x="668" y="20" width="150" height="200" rx="6"/>
+  <text x="678" y="44" class="head">Publish</text>
+  <text x="678" y="68" class="line">star schema</text>
+  <text x="678" y="90" class="line">T4 fact key unique</text>
+  <text x="678" y="106" class="line">T5 keys in dims</text>
+  <text x="678" y="128" class="line">size guard (95%)</text>
+  <text x="678" y="150" class="line">all tables replaced</text>
+  <text x="678" y="166" class="line">  in one transaction</text>
+
+  <!-- 6. warehouse -->
+  <rect class="box" x="834" y="20" width="160" height="200" rx="6"/>
+  <text x="844" y="44" class="head">DuckDB warehouse</text>
+  <text x="844" y="66" class="line">dim_date</text>
+  <text x="844" y="82" class="line">dim_market</text>
+  <text x="844" y="98" class="line">dim_commodity</text>
+  <text x="844" y="114" class="line">fact_price</text>
+  <text x="844" y="130" class="line">mart_food_index</text>
+  <text x="844" y="146" class="line">mart_commodity_price</text>
+  <text x="844" y="168" class="line">run_log</text>
+  <text x="844" y="184" class="line">dq_test_results</text>
+  <text x="844" y="200" class="line">quarantine</text>
+
+  <!-- 7. dashboard -->
+  <rect class="box" x="1010" y="20" width="146" height="200" rx="6"/>
+  <text x="1020" y="44" class="head">Dashboard</text>
+  <text x="1020" y="68" class="line">Dash, read-only</text>
+  <text x="1020" y="90" class="line">Answer tab</text>
+  <text x="1020" y="106" class="line">Pipeline tab</text>
+  <text x="1020" y="122" class="line">Run button</text>
+
+  <!-- arrows between the boxes -->
+  <path class="flow" d="M154,120 H168"/>
+  <path class="flow" d="M320,120 H334"/>
+  <path class="flow" d="M486,120 H500"/>
+  <path class="flow" d="M652,120 H666"/>
+  <path class="flow" d="M818,120 H832"/>
+  <path class="flow" d="M994,120 H1008"/>
+
+  <!-- the runner under the steps it runs -->
+  <rect x="170" y="262" width="648" height="52" rx="6" fill="#f9f9f9" stroke="#c2c2c2"/>
+  <text x="186" y="284" class="head">run_pipeline.py --run-date YYYY-MM-DD [--skip-extract]</text>
+  <text x="186" y="302" class="line">runs every step; log: logs/run_&lt;run date&gt;.log; outcome in run_log; exit code 1 on failure</text>
+  <path d="M245,262 V222 M411,262 V222 M577,262 V222 M743,262 V222" stroke="#c2c2c2" stroke-width="1"/>
+  <!-- the Run button starts the runner -->
+  <path class="flow" d="M1083,220 V288 H820"/>
+  <text x="900" y="280" class="line">Run button starts it</text>
+</svg>
