@@ -67,6 +67,17 @@ repeats the one decision that must appear in the report and slides.
   markets of `usd_market` and `usd_official_per_unit`, and `n_markets`; 2,279 rows; identical on
   re-publish. Finding: the median does not absorb a jump shared by most markets (tomato paste
   April 2021: 21 of 22 markets ~10×; see section 4, WFP).
+- 2 Dec: PR #2 (step 3) merged.
+- 2 Dec: **step 4** (branch `pipeline-runner-and-unit-tests`): `run_pipeline.py` (extract → stage →
+  T1-T3 → joins, BR1-BR5, cross-checks → star schema → publish with T4, T5 → `record_quality`,
+  `record_run`), `run_log`, `--skip-extract`; `pytest.ini` and `tests/test_units.py` (U1 to U4).
+  Real runs, run date 2026-12-01, into `data/warehouse/food_prices.duckdb`: A with extraction
+  (50 s), B with extraction (11 s: HDX unchanged, WFP and RTP reused, D5), C with
+  `--skip-extract` (2 s): identical counts and checksums for all six tables. Row accounting
+  40,702 = 34,134 + 0 + 6,568 + 0. Failing runs (scratch database): no saved files → failed,
+  exit 1; a missing World Bank page → T1 fails, recorded in `dq_test_results`, exit 1; no
+  warehouse table written, HDX state untouched. `pytest -v`: 4 passed in 1.6 s; U1 and U4 shown
+  to fail on the bugs they guard against (line 2 dropped; publish appending).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -84,7 +95,7 @@ repeats the one decision that must appear in the report and slides.
    `business-rules-and-food-index`, PR #1 to `main`), including D13 (option D).
 3. ~~Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5~~ (done, branch
    `warehouse-star-schema`, PR #2), with `mart_commodity_price` (BR5) for chart 3.
-4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
+4. ~~`run_pipeline.py` with `run_log`; unit tests U1 to U4~~ (done, branch `pipeline-runner-and-unit-tests`).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
 6. CI with fixtures (section 11). README. Fresh-clone test.
 7. Report, slides, rehearsal (section 12).
@@ -418,12 +429,18 @@ run date's rows, insert (history kept, re-runs not duplicated). `table_checksums
 python run_pipeline.py --run-date 2026-12-07 [--skip-extract] [--force-download] [--raw-dir DIR] [--db FILE]
 ```
 
-- `--run-date` defaults to yesterday (`src.runtime.default_run_date`, the only clock read).
-- `--skip-extract` uses the newest raw files already on disk (demo safety, CI, Run button).
+- `--run-date` defaults to yesterday (`src.runtime.default_run_date`, the only clock read that decides
+  what to process). `src.runtime.now_timestamp` reads it only to record times (`started_at`,
+  `finished_at`, `quarantined_at`), never for logic.
+- `--skip-extract` uses the newest raw files already on disk (demo safety, CI, Run button): per
+  source, the newest run-date folder holding a complete set of its files (`extract.run.newest_saved`).
 - `main()`: extract (with `with_retries`) → stage → test → build_marts → publish → `record_run`,
   inside `try/except`; on failure log the error, record the failed run, `raise SystemExit(1)`.
 - `run_log` columns: `run_date`, `started_at`, `finished_at`, `status`, `rows_loaded`,
-  `rows_quarantined`, `rows_out_of_scope`, `error`.
+  `rows_quarantined`, `rows_out_of_scope`, `rows_duplicate` (added 2 Dec so the row accounting of
+  section 5.1 can be read back from the table), `error`. One row per run, appended (an audit log).
+- Failed runs: `run_log` row with `status = failed` and the error; `dq_test_results` and
+  `quarantine` are written if any test ran; exit code 1.
 - HDX "unchanged" state (`hdx.save_state`) is saved only after publish succeeds.
 - Log: `timestamp LEVEL message`, row counts at every hand-off, last line states the outcome.
 
@@ -501,7 +518,8 @@ peg, and the chained index (2).
   the lecture method they apply (W1 to W7, Labs 1 to 3).
 - Every step logs its row count in and out.
 - No constants hidden in functions: settings go in `src/config.py`, mappings in `config/*.csv`.
-- Never read the clock outside `src.runtime.default_run_date`.
+- Never read the clock outside `src.runtime` (`default_run_date` decides what to process;
+  `now_timestamp` only records times).
 - Never edit files under `data/raw/`.
 - `.env`, `data/` and `logs/` are never committed.
 - Commit small and often with clear messages.

@@ -1,9 +1,9 @@
 """Run-level helpers shared by run_pipeline.py and the extract-only command (Week 7):
-the log format, the one place that reads the clock, and step-level retries.
+the log format, the two places that read the clock (run date; record timestamps), and step-level retries.
 """
 import logging
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -16,8 +16,15 @@ TEMPORARY = (requests.ConnectionError, requests.Timeout, ConnectionError, Timeou
 
 
 def default_run_date() -> str:
-    """Yesterday. The only line in the project that reads the clock (Week 7 slide 10)."""
+    """Yesterday. The only line that reads the clock to decide WHAT to process (Week 7 slide 10)."""
     return (date.today() - timedelta(days=1)).isoformat()
+
+
+def now_timestamp() -> str:
+    """The current time, only to RECORD when something happened (run_log started_at and
+    finished_at, quarantined_at). Never used to decide what data to process: that is the run date.
+    """
+    return datetime.now().isoformat(timespec="seconds")
 
 
 def setup_logging(log_dir: Path, run_date: str) -> Path:
