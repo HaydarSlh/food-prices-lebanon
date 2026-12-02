@@ -11,6 +11,7 @@ publish() replaces the warehouse tables, never appends to them:
      anything fails, ROLLBACK leaves every previous table exactly as it was.
 Running it twice on the same input gives the same tables (same rows, same keys).
 
+record_run() appends one row per run to run_log (success or failure).
 record_quality() stores the operations tables dq_test_results and quarantine. They keep
 every run's history, one run date at a time: this run date's rows are deleted, then inserted,
 so running the same date twice does not duplicate them.
@@ -127,6 +128,10 @@ OPS_TABLES_DDL = {
         run_date DATE, test_name VARCHAR, reason VARCHAR, quarantined_at TIMESTAMP,
         market_id VARCHAR, market_name VARCHAR, commodity VARCHAR, month DATE,
         price_lbp DOUBLE, unit_raw VARCHAR)""",
+    "run_log": """CREATE TABLE IF NOT EXISTS run_log (
+        run_date DATE, started_at TIMESTAMP, finished_at TIMESTAMP, status VARCHAR,
+        rows_loaded BIGINT, rows_quarantined BIGINT, rows_out_of_scope BIGINT,
+        rows_duplicate BIGINT, error VARCHAR)""",
 }
 
 
@@ -165,6 +170,23 @@ def record_quality(db_path: Path, runner: QualityRunner) -> None:
         con.close()
     log.info("publish | dq_test_results: %d tests, quarantine: %d rows (run %s)",
              len(results), len(quarantine), runner.run_date)
+
+
+def record_run(db_path: Path, run: dict) -> None:
+    """Append one row to run_log: every run, successful or not, is kept (an audit log, so it
+    appends; a re-run of the same date is a new run). `run` has the run_log columns."""
+    row = pd.DataFrame([run])
+    for col in ["started_at", "finished_at"]:
+        row[col] = pd.to_datetime(row[col])
+    row["run_date"] = pd.Timestamp(run["run_date"]).date()
+    con = connect(db_path)
+    try:
+        con.execute(OPS_TABLES_DDL["run_log"])
+        con.register("incoming", row)
+        con.execute("INSERT INTO run_log BY NAME SELECT * FROM incoming")
+    finally:
+        con.close()
+    log.info("publish | run_log: run %s recorded as %s", run["run_date"], run["status"])
 
 
 def table_checksums(db_path: Path) -> pd.DataFrame:
