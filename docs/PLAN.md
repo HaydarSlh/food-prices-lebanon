@@ -41,6 +41,19 @@ repeats the one decision that must appear in the report and slides.
   guard with broken inputs.
 - 2 Dec: BR2 also gives `usd_official_per_unit` (decided 2 Dec: chart 3 compares it with
   `usd_market`; `usd_official` kept per pack for traceability). Added to `fact_price` (section 7).
+- 2 Dec: **BR4** in `src/transform/rules.py`: CPI and food CPI indices, exchange-rate index
+  (national rate = median of the 27 RTP markets, identical in practice) and the chained food
+  index (`chained_index`, `br4_food_index_mart`: 270 series = 9 scopes × 30 commodity choices,
+  92 months, 7 s). Checked on hand-made cases (plan's example 100 → 104.9 → 115.4 → 113.1,
+  commodity appearing/disappearing, gap month, geometric means, no base price, symmetry).
+  August 2026, January 2019 = 100: food index National 6,323 (× 63), CPI × 82, food CPI × 328,
+  exchange rate × 59; governorates from 5,142 (Akkar) to 7,300 (Beirut). No NULL month in any
+  governorate's "All food" index. **180 of 270 series are all NULL**: single commodities with no
+  January 2019 price (19 of 29, incl. bread, rice, sugar, flour). Decision needed.
+- 2 Dec: logged cross-checks (`src/quality/crosschecks.py`): RTP vs WFP Beirut rate, largest gap
+  2.83% over 76 months (warn above 10%); IMF yearly-average inflation vs World Bank, 2013 to 2025,
+  identical to 0.00 points (warn above 0.5). Warnings checked with broken inputs.
+- 2 Dec: git: one branch per step, PR to `main` (HaydarSlh/food-prices-lebanon).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -54,16 +67,17 @@ repeats the one decision that must appear in the report and slides.
       out of git (it is under `data/`).
    e. (done) Fallback if the IMF API fails on a run (D9): reuse the newest saved IMF answer with a
       WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
-2. ~~Joins J1, J2 and BR1 to BR3~~ (done). **Next:** BR4, the CPI and exchange-rate indices and the
-   chained food index (sections 5.3, 5.4); the logged cross-checks of section 6 (RTP vs WFP
-   Beirut rate, IMF vs World Bank yearly inflation).
+2. ~~Joins, business rules BR1 to BR4, chained food index, cross-checks~~ (done, branch
+   `business-rules-and-food-index`, PR to `main`). **Open question:** single-commodity indices
+   for the 19 commodities with no January 2019 price (see status above).
 3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
 4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
 6. CI with fixtures (section 11). README. Fresh-clone test.
 7. Report, slides, rehearsal (section 12).
 
-**Schedule from today**
+**Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to
+`main` per step; only the deadline holds)
 
 | Day | Work |
 | --- | --- |
