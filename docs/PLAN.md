@@ -219,6 +219,65 @@ Food CPI 2019-01 = 113.3, 2026-08 = 37,122.0.
 inflation 2000 to 2008 (kept as NULL, logged); official rate has none (1,507.5 to 2022,
 13,875.6 in 2023, 89,500 after).
 
+### 4.1 Food index ×63 vs CAS food CPI ×328: three checks (2 Dec, run of 2026-12-01)
+
+August 2026, January 2019 = 100: WFP chained food index (National, all food) 6,323 (×63.2);
+CAS food CPI 32,776 (×327.8); CAS CPI all items 8,222 (×82.2); market dollar 5,908 (×59.1).
+**Conclusion (descriptive):** the gap is between the two sources, not in our method. Direct
+price ratios with no chaining sit near our index (×49 to ×97), far from ×328. Our chain drifts
+downward somewhat (cabbage most), a limitation for the report.
+
+**Check 1: direct ratios, August 2026 / January 2019, LBP per standard unit** (national medians;
+"same markets" = markets priced in both months)
+
+| Commodity | Jan 2019 | Aug 2026 | Direct | Same markets (n) | Chained (same commodity) | Chained / direct | Direct in US$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Cabbage (kg) | 750 | 37,074 | ×49.4 | ×50.2 (3) | ×23.9 | 0.48 | ×0.84 |
+| Eggs (each) | 180 | 11,602 | ×64.5 | ×63.5 (7) | ×65.5 | 1.02 | ×1.09 |
+| Oil, sunflower (L) | 2,098 | 202,467 | ×96.5 | ×96.5 (6) | ×78.0 | 0.81 | ×1.63 |
+
+- Geometric mean of the three direct ratios: ×67.5; of the three chained: ×50 (about 26% lower).
+- Same-market ratios equal the national-median ratios: the June 2023 switch to one series per
+  governorate does not distort them.
+- **For the limitations section:** the chain halves cabbage (volatile, seasonal), trims oil by 19%,
+  leaves eggs unchanged. Chained indices without weights drift; here the drift is downward.
+
+**Check 2: year by year, December (2026: August), January 2019 = 100**
+
+| | Food index (WFP) | Food CPI (CAS) | CPI all (CAS) | Dollar (RTP) |
+| --- | --- | --- | --- | --- |
+| 2019 | 109 | 108 | 108 | 136 |
+| 2020 | 253 | 541 | 265 | 546 |
+| 2021 | 1,015 | 2,916 | 859 | 1,716 |
+| 2022 | 2,197 | 7,084 | 1,908 | 2,864 |
+| 2023 | 5,234 | 21,789 | 5,575 | 5,921 |
+| 2024 | 5,723 | 26,618 | 6,585 | 5,908 |
+| 2025 | 6,012 | 30,515 | 7,390 | 5,908 |
+| 2026-08 | 6,323 | 32,776 | 8,222 | 5,908 |
+
+Change within each year (× on the previous year-end): 2020 food index ×2.31, food CPI ×5.02,
+dollar ×4.02; 2021 ×4.01, ×5.39, ×3.14; 2023 ×2.38, ×3.08, ×2.07; 2024 to 2026 the dollar is flat
+while the food CPI still rises ×1.22, ×1.15, ×1.07 (food index ×1.09, ×1.05, ×1.05). The gap opens
+in 2020 to 2021 and keeps widening after 2023.
+
+**Check 3: index ÷ dollar index (prices in US$ terms, January 2019 = 1.00)** (for the results section)
+
+| | Food index ÷ dollar | Food CPI ÷ dollar | CPI all ÷ dollar |
+| --- | --- | --- | --- |
+| 2019 | 0.81 | 0.79 | 0.79 |
+| 2020 | 0.46 | 0.99 | 0.48 |
+| 2021 | 0.59 | 1.70 | 0.50 |
+| 2022 | 0.77 | 2.47 | 0.67 |
+| 2023 | 0.88 | 3.68 | 0.94 |
+| 2024 | 0.97 | 4.51 | 1.11 |
+| 2025 | 1.02 | 5.17 | 1.25 |
+| 2026-08 | 1.07 | 5.55 | 1.39 |
+
+WFP food prices in dollars fell to about half in 2020 (prices lagged the collapsing lira) and are
+back near their January 2019 level (×1.07); CAS's food CPI in dollars is ×5.55. Possible reasons to
+state without claiming a cause: different baskets (29 WFP staples, mostly imported or packaged,
+in WFP's markets, vs CAS's weighted national food basket) and different methods.
+
 ---
 
 ## 5. Transform
