@@ -1,0 +1,114 @@
+HDX resource: Lebanon - Food Prices  (last modified 2026-10-18T18:44:32.030142)
+====================================================================================================
+SOURCE 1 - WFP food prices, Lebanon (HDX): 40,701 records pulled
+====================================================================================================
+          date             admin1             market            commodity    unit currency     price  usdprice
+0   2012-08-15              Akkar              Akkar       Cheese (picon)   160 G      LBP   1965.87      1.31
+1   2012-08-15              Akkar              Akkar      Oil (sunflower)     5 L      LBP  15131.96     10.09
+2   2012-08-15              North              North                 Eggs  30 pcs      LBP   5500.00      3.67
+3   2012-08-15              North              North  Meat (beef, canned)   200 G      LBP   1700.00      1.13
+4   2012-08-15              North              North       Cheese (picon)   160 G      LBP   1750.00      1.17
+5   2012-08-15              North              North      Oil (sunflower)     5 L      LBP  12000.00      8.00
+6   2012-09-15              Akkar              Akkar                 Eggs  30 pcs      LBP   7336.96      4.89
+7   2012-09-15              Akkar              Akkar  Meat (beef, canned)   200 G      LBP   1691.43      1.13
+8   2012-09-15              Akkar              Akkar       Cheese (picon)   160 G      LBP   1965.87      1.31
+9   2012-09-15              Akkar              Akkar      Oil (sunflower)     5 L      LBP  15356.96     10.24
+10  2012-09-15              North              North                 Eggs  30 pcs      LBP   7000.00      4.67
+11  2012-09-15              North              North  Meat (beef, canned)   200 G      LBP   1700.00      1.13
+12  2012-09-15              North              North       Cheese (picon)   160 G      LBP   1750.00      1.17
+13  2012-09-15              North              North      Oil (sunflower)     5 L      LBP  11800.00      7.87
+14  2012-10-15              Akkar              Akkar                 Eggs  30 pcs      LBP   8056.82      5.37
+15  2012-10-15              Akkar              Akkar  Fish (tuna, canned)   185 G      LBP   1940.32      1.29
+16  2012-10-15              Akkar              Akkar  Meat (beef, canned)   200 G      LBP   1771.59      1.18
+17  2012-10-15              Akkar              Akkar       Cheese (picon)   160 G      LBP   1988.64      1.33
+18  2012-10-15              Akkar              Akkar      Oil (sunflower)     5 L      LBP  15416.59     10.28
+19  2012-10-15  Baalbek-El Hermel  Baalbek-El Hermel                 Eggs  30 pcs      LBP   7646.55      5.10
+20  2012-10-15  Baalbek-El Hermel  Baalbek-El Hermel  Fish (tuna, canned)   185 G      LBP   2133.08      1.42
+21  2012-10-15  Baalbek-El Hermel  Baalbek-El Hermel  Meat (beef, canned)   200 G      LBP   1695.00      1.13
+22  2012-10-15  Baalbek-El Hermel  Baalbek-El Hermel       Cheese (picon)   160 G      LBP   1996.21      1.33
+23  2012-10-15  Baalbek-El Hermel  Baalbek-El Hermel      Oil (sunflower)     5 L      LBP  13682.76      9.12
+24  2012-10-15  Baalbek-El Hermel             Hermel                 Eggs  30 pcs      LBP   7833.33      5.22
+25  2012-10-15  Baalbek-El Hermel             Hermel  Fish (tuna, canned)   185 G      LBP   2216.15      1.48
+26  2012-10-15  Baalbek-El Hermel             Hermel  Meat (beef, canned)   200 G      LBP   1833.33      1.22
+27  2012-10-15  Baalbek-El Hermel             Hermel       Cheese (picon)   160 G      LBP   2041.67      1.36
+28  2012-10-15  Baalbek-El Hermel             Hermel      Oil (sunflower)     5 L      LBP  12500.00      8.33
+29  2012-10-15              Bekaa         West Beqaa                 Eggs  30 pcs      LBP   8107.14      5.40
+30  2012-10-15              Bekaa         West Beqaa  Fish (tuna, canned)   185 G      LBP   2436.38      1.62
+31  2012-10-15              Bekaa         West Beqaa  Meat (beef, canned)   200 G      LBP   1607.14      1.07
+32  2012-10-15              Bekaa         West Beqaa       Cheese (picon)   160 G      LBP   2000.00      1.33
+33  2012-10-15              Bekaa         West Beqaa      Oil (sunflower)     5 L      LBP  13142.86      8.76
+34  2012-10-15              Bekaa              Bekaa                 Eggs  30 pcs      LBP   7785.71      5.19
+35  2012-10-15              Bekaa              Bekaa  Fish (tuna, canned)   185 G      LBP   2436.38      1.62
+36  2012-10-15              Bekaa              Bekaa  Meat (beef, canned)   200 G      LBP   1803.57      1.20
+37  2012-10-15              Bekaa              Bekaa       Cheese (picon)   160 G      LBP   1982.14      1.32
+38  2012-10-15              Bekaa              Bekaa      Oil (sunflower)     5 L      LBP  15839.29     10.56
+39  2012-10-15              North     Minieh-Dannieh                 Eggs  30 pcs      LBP   8500.00      5.67
+40  2012-10-15              North     Minieh-Dannieh  Fish (tuna, canned)   185 G      LBP   2174.62      1.45
+41  2012-10-15              North     Minieh-Dannieh  Meat (beef, canned)   200 G      LBP   1750.00      1.17
+42  2012-10-15              North     Minieh-Dannieh       Cheese (picon)   160 G      LBP   2000.00      1.33
+43  2012-10-15              North     Minieh-Dannieh      Oil (sunflower)     5 L      LBP  16062.50     10.71
+44  2012-10-15              North              North                 Eggs  30 pcs      LBP   8176.19      5.45
+45  2012-10-15              North              North  Fish (tuna, canned)   185 G      LBP   1983.42      1.32
+46  2012-10-15              North              North  Meat (beef, canned)   200 G      LBP   1830.95      1.22
+47  2012-10-15              North              North       Cheese (picon)   160 G      LBP   1960.67      1.31
+48  2012-10-15              North              North      Oil (sunflower)     5 L      LBP  15527.38     10.35
+49  2012-10-15              North            Zgharta                 Eggs  30 pcs      LBP   8500.00      5.67
+
+Date range: 2012-08-15 to 2026-08-15; 27 markets, 33 commodities
+
+====================================================================================================
+SOURCE 2 - World Bank Indicators API, Lebanon: 52 records pulled
+====================================================================================================
+   country       indicator  year         value
+0      LBN  FP.CPI.TOTL.ZG  2025     14.597596
+1      LBN  FP.CPI.TOTL.ZG  2024     45.243042
+2      LBN  FP.CPI.TOTL.ZG  2023    221.341644
+3      LBN  FP.CPI.TOTL.ZG  2022    171.205491
+4      LBN  FP.CPI.TOTL.ZG  2021    154.756096
+5      LBN  FP.CPI.TOTL.ZG  2020     84.864333
+6      LBN  FP.CPI.TOTL.ZG  2019      3.005389
+7      LBN  FP.CPI.TOTL.ZG  2018      6.076989
+8      LBN  FP.CPI.TOTL.ZG  2017      4.321352
+9      LBN  FP.CPI.TOTL.ZG  2016     -0.783360
+10     LBN  FP.CPI.TOTL.ZG  2015     -3.749145
+11     LBN  FP.CPI.TOTL.ZG  2014      1.854604
+12     LBN  FP.CPI.TOTL.ZG  2013      4.821020
+13     LBN  FP.CPI.TOTL.ZG  2012      6.581474
+14     LBN  FP.CPI.TOTL.ZG  2011      4.971486
+15     LBN  FP.CPI.TOTL.ZG  2010      3.983479
+16     LBN  FP.CPI.TOTL.ZG  2009      1.195097
+17     LBN  FP.CPI.TOTL.ZG  2008           NaN
+18     LBN  FP.CPI.TOTL.ZG  2007           NaN
+19     LBN  FP.CPI.TOTL.ZG  2006           NaN
+20     LBN  FP.CPI.TOTL.ZG  2005           NaN
+21     LBN  FP.CPI.TOTL.ZG  2004           NaN
+22     LBN  FP.CPI.TOTL.ZG  2003           NaN
+23     LBN  FP.CPI.TOTL.ZG  2002           NaN
+24     LBN  FP.CPI.TOTL.ZG  2001           NaN
+25     LBN  FP.CPI.TOTL.ZG  2000           NaN
+26     LBN     PA.NUS.FCRF  2025  89500.000000
+27     LBN     PA.NUS.FCRF  2024  89500.000000
+28     LBN     PA.NUS.FCRF  2023  13875.625000
+29     LBN     PA.NUS.FCRF  2022   1507.500000
+30     LBN     PA.NUS.FCRF  2021   1507.500000
+31     LBN     PA.NUS.FCRF  2020   1507.500000
+32     LBN     PA.NUS.FCRF  2019   1507.500000
+33     LBN     PA.NUS.FCRF  2018   1507.500000
+34     LBN     PA.NUS.FCRF  2017   1507.500000
+35     LBN     PA.NUS.FCRF  2016   1507.500000
+36     LBN     PA.NUS.FCRF  2015   1507.500000
+37     LBN     PA.NUS.FCRF  2014   1507.500000
+38     LBN     PA.NUS.FCRF  2013   1507.500000
+39     LBN     PA.NUS.FCRF  2012   1507.500000
+40     LBN     PA.NUS.FCRF  2011   1507.500000
+41     LBN     PA.NUS.FCRF  2010   1507.500000
+42     LBN     PA.NUS.FCRF  2009   1507.500000
+43     LBN     PA.NUS.FCRF  2008   1507.500000
+44     LBN     PA.NUS.FCRF  2007   1507.500000
+45     LBN     PA.NUS.FCRF  2006   1507.500000
+46     LBN     PA.NUS.FCRF  2005   1507.500000
+47     LBN     PA.NUS.FCRF  2004   1507.500000
+48     LBN     PA.NUS.FCRF  2003   1507.500000
+49     LBN     PA.NUS.FCRF  2002   1507.500000
+
+OK: both sources returned at least 50 real records. Raw files and manifest in data/raw/

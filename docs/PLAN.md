@@ -1,0 +1,387 @@
+# Implementation plan (working copy, 2 December 2026)
+
+DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alone.
+Due **Tuesday 8 December 2026, 9:00 AM** (GitHub repository, report PDF, slides PDF on Blackboard).
+Presentations 8 to 11 December: 10 minutes + 5 minutes of questions, with a live run.
+
+This file is the single source of truth for building the project. Every decision in it is
+settled with the student; do not change one without asking. The longer discussion record
+(options compared, reasons) is in the shared plan document; section 3.4 of this file
+repeats the one decision that must appear in the report and slides.
+
+---
+
+## 0. Status
+
+**Done**
+- Proposal validated by the instructor (topic T1, alone).
+- All decisions settled (section 2).
+- Profiling of WFP and RTP done (section 4); results drive the staging rules.
+- Extraction layer written and run for real: `src/config.py`, `src/runtime.py`,
+  `src/extract/{common,hdx,wfp_prices,rtp_fx,worldbank,imf_cpi,run}.py`.
+  Command: `python -m src.extract.run --run-date YYYY-MM-DD`.
+- Staging and the quality runner with T1 to T3 built and passing on the real files for WFP,
+  RTP and the World Bank.
+- **2 Dec: CAS dropped (decision D1b, section 2).** Its workbook holds only the latest month and
+  its archive has PDFs to 2013, so it cannot give a monthly CPI from 2019. The CPI now comes
+  from the **IMF CPI API**, which republishes CAS's index monthly.
+- 2 Dec: IMF test request works **without a key** (HTTP 200, SDMX 2.1 XML). Food code `CP01`
+  confirmed. `src/extract/imf_cpi.py` and `stg_imf_cpi` written; T1 covers it (observations
+  counted on the raw text vs parsed rows). Real run 2026-12-01: 176 months per series,
+  2012-01 to 2026-08, no gaps, no nulls; all six T1 to T3 checks pass.
+- 2 Dec: CAS removed: `cas_cpi.py`, its `EXTRACTORS` entry, the `CAS_*` settings,
+  `beautifulsoup4`; README source row now names the IMF. The CAS raw file stays under `data/`.
+  `openpyxl` removed too (only the CAS workbook needed it).
+- 2 Dec: IMF fallback (D9, step 1e) in `imf_cpi.extract`, tested offline with a failing session.
+- 2 Dec: joins J1 and J2 (`src/transform/joins.py`) and rules BR1 to BR3
+  (`src/transform/rules.py`, documented in `docs/business_rules.md`). Run 2026-12-01:
+  34,134 rows in and out of both joins, 0 unmatched, 0 NULL results. Checked: hand
+  recomputation of each rule; real = nominal in January 2019; May 2022 official/market dollar
+  ratio 19.2 (matches profiling); anti-join report, `many_to_one` guard and missing-base-month
+  guard with broken inputs.
+
+**Next, in order**
+1. **CPI source switch** (section 3, "CPI source change"):
+   a. **Still to do (Haidar):** email the instructor for approval of the IMF API (draft in section 3).
+   b. ~~Test one request to the IMF API~~ (done: no key needed).
+   c. (done) Write `src/extract/imf_cpi.py` (overall CPI `_T` and food CPI `CP01`, monthly index) and
+      `stg_imf_cpi`; add T1 for it; add it to `EXTRACTORS` in `src/extract/run.py`.
+   d. (done) Remove CAS: delete `src/extract/cas_cpi.py`, its entry in `EXTRACTORS`, the `CAS_*`
+      settings in `src/config.py`, any CAS staging code, and `beautifulsoup4` from
+      `requirements.txt` if nothing else uses it. Keep the raw CAS file already downloaded
+      out of git (it is under `data/`).
+   e. (done) Fallback if the IMF API fails on a run (D9): reuse the newest saved IMF answer with a
+      WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
+2. ~~Joins J1, J2 and BR1 to BR3~~ (done). **Next:** BR4, the CPI and exchange-rate indices and the
+   chained food index (sections 5.3, 5.4); the logged cross-checks of section 6 (RTP vs WFP
+   Beirut rate, IMF vs World Bank yearly inflation).
+3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
+4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
+5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
+6. CI with fixtures (section 11). README. Fresh-clone test.
+7. Report, slides, rehearsal (section 12).
+
+**Schedule from today**
+
+| Day | Work |
+| --- | --- |
+| Wed 2 Dec | Real extraction run; staging; quality runner T1 to T3 (done); CPI switch to the IMF API; joins J1 and J2 |
+| Thu 3 Dec | Business rules incl. chained index; warehouse + publish + T4, T5; `run_pipeline.py`; U1 to U4; pipeline runs end to end, twice |
+| Fri 4 Dec | Dash app, both tabs, Run button |
+| Sat 5 Dec | CI workflow + fixtures; README; fresh-clone test |
+| Sun 6 Dec | Report (6 to 8 pages) |
+| Mon 7 Dec | Slides; rehearse twice with the live run; tag `v1.0`; PDFs |
+| Tue 8 Dec | Submit before 9:00 AM |
+
+If time runs short, drop in this order: the Run button, chart 3, the KPI tiles. Never drop a required item.
+
+---
+
+## 1. Question
+
+**Since January 2019, how has a monthly food price index (January 2019 = 100) moved in each
+Lebanese governorate, compared with the consumer price index and the market exchange-rate index?**
+
+Audience: a WFP or NGO food-security analyst setting a cash-transfer value. The analysis is
+**descriptive** (the instructor's instruction): it compares three indices side by side and never
+claims one causes another.
+
+---
+
+## 2. Settled decisions
+
+| # | Decision |
+| --- | --- |
+| D1 | Four sources. ~~CAS monthly CPI~~ (approved 30 Nov, dropped 2 Dec: see D1b) |
+| D1b | **2 Dec: the monthly CPI comes from the IMF CPI API** (CAS's index, republished monthly); CAS is removed from the pipeline (option B; options A and C in section 3) |
+| D2, D10 | Bonus extension: **CI** (GitHub Actions on every push) |
+| D3 | Food index: **chained** geometric-mean index, January 2019 = 100 (section 3.4) |
+| D4 | Warehouse: **DuckDB**, one file `data/warehouse/food_prices.duckdb` |
+| D5 | HDX files: reuse the saved file when HDX `last_modified` is unchanged (implemented) |
+| D6 | Monthly national context (CPI indices, exchange-rate index, official rate) lives on `dim_date` |
+| D7 | Dashboard: 3 charts, 2 filters |
+| D8 | Keep all months from 2012 in the warehouse; the dashboard starts at January 2019 |
+| D9 | Fallback (changed 2 Dec): if the IMF request fails, reuse the newest saved IMF raw answer (an earlier run date, both series present and readable) with a WARNING; if none exists, stop the run. The World Bank yearly CPI is no longer a fallback, only the yearly cross-check |
+| D11 | Chart 1 uses a linear axis from 0 (Week 7 rule) |
+| D12 | Two KPI tiles at the top of the Answer tab |
+| Tests | Exactly **5 data tests** (T1 to T5) and **4 unit tests** (U1 to U4) |
+| UI | Dash app with two tabs: Answer and Pipeline; the Pipeline tab has a Run button |
+
+---
+
+## 3. Sources
+
+| Source | Type | What we take | Licence |
+| --- | --- | --- | --- |
+| WFP food prices, Lebanon (HDX dataset `wfp-food-prices-for-lebanon`) | CSV file via HDX catalogue API | 40,702 monthly retail prices, 2012-08 to 2026-08, 27 markets, 8 governorates | CC BY-IGO |
+| World Bank Real Time Prices, Lebanon (HDX `lebanon-real-time-prices`, resource "Real Time Currency Prices for Lebanon") | CSV file via HDX catalogue API | Monthly market (unofficial) LBP/USD rate, 27 markets, 2012-01 to 2026-08 | CC BY |
+| World Bank Indicators API | REST API, paginated JSON | `FP.CPI.TOTL` (CPI level), `FP.CPI.TOTL.ZG` (inflation %), `PA.NUS.FCRF` (official rate), 2000 to 2025 | CC BY 4.0 |
+| IMF Consumer Price Index (dataflow `IMF.STA,CPI`) | REST API (SDMX 2.1) | Lebanon's monthly CPI index (December 2013 = 100), overall (`LBN.CPI._T.IX.M`) and food (`LBN.CPI.CP01.IX.M`), from CAS, 2012-01 to 2026-08 (176 months; 2019-01 = 107.2, 2026-08 = 8,816.4) | IMF terms: reuse permitted with attribution. **Needs the instructor's OK** (not on the sheet's list) |
+
+### CPI source change (2 December)
+
+**Why:** `10-CPI_October2026.xlsx` holds only October 2026, September 2026 and October 2025; the
+CPI page links no other workbook; the archive has PDFs for 1998 to 2013 only. CAS cannot give a
+monthly CPI from January 2019, which BR3, BR4 and chart 1 need.
+
+**Options compared:** A. IMF API for the CPI, CAS kept as a cross-check of the latest month;
+**B. IMF API for the CPI, CAS dropped (chosen)**; C. World Bank yearly CPI only (not kept; D9 now reuses the last saved IMF answer).
+
+**IMF API:** base `https://api.imf.org/external/sdmx/2.1/data/IMF.STA,CPI/{key}`, keys
+`LBN.CPI._T.IX.M` (all items, index) and the food key with `CP01` in place of `_T` (confirm the
+exact food code with a first request or the dataflow structure). Same rules as every extractor:
+timeout, retries on 429 and 5xx, honest User-Agent, raw response saved untouched, manifest line,
+count check (T1). A response with no series must raise, not return an empty table.
+
+**Email to the instructor (send before relying on it):**
+> Dear Dr. Audi, the CAS workbook only contains the latest month, and its archive has PDFs only up
+> to 2013, so it cannot give a monthly CPI from 2019. The IMF publishes the same CAS consumer price
+> index (overall and food) monthly since 2019 through its free SDMX API, reusable with attribution.
+> May I use the IMF API for the monthly CPI? Best regards, Haidar Saleh (202205435)
+
+**For the report:** one paragraph in *Sources*: CAS was the planned source; profiling showed it
+publishes only the latest month; the IMF republishes CAS's index monthly, so the numbers are still
+CAS's own. This is a data problem found and fixed, worth a sentence in the talk.
+
+### 3.4 Decision record: why a chained food index (must appear in the report and slides)
+
+**Problem (from profiling):** only 10 food commodities have a January 2019 price; bread, rice,
+sugar and flour start in March 2021; from June 2023 WFP publishes one series per governorate and
+only cabbage, eggs and oil of the 2019 commodities continue. A fixed January 2019 basket would be
+empty from June 2023 and could never include bread.
+
+**Options compared:** A chained index (chosen); B fixed basket of the 3 commodities that last;
+C fixed basket of the 11 staples with base March 2021 (loses 2019 to 2021, changes the question).
+
+**Why A works:** only month-to-month changes of the *same commodity in the same market* enter the
+chain, never price levels, so a commodity appearing or disappearing causes no jump. The June 2023
+switch causes no break: all 152 June 2023 prices have a May 2023 price in the same market.
+The geometric mean treats rises and falls symmetrically.
+
+**Limits to state:** the basket changes over time; no weights; chained indices can drift slightly.
+
+**Slide:** a coverage chart (commodities reported per month), the three options, and the worked
+example 100 → 104.9 → 115.4 → 113.1.
+
+---
+
+## 4. Profiling results (drive the staging rules)
+
+**WFP**
+- 40,702 rows. No `#` tag row: line 2 is a real price (Akkar, August 2012).
+- Columns: `date, admin1, admin2, market, market_id, latitude, longitude, category, commodity,
+  commodity_id, unit, priceflag, pricetype, currency, price, usdprice`.
+- All `pricetype` = Retail, all `currency` = LBP. No duplicate (market_id, commodity_id, date).
+  No missing or zero prices. Every date is the 15th of the month.
+- Every commodity has exactly one unit (for example bread 800 G).
+- Non-food (`category == "non-food"`): 3 fuels and "Exchange rate (unofficial)" (Beirut, 76 rows
+  from 2020-05; these are the only `priceflag == "aggregate"` rows).
+- `price / usdprice` ≈ 1,505 in every year 2012 to 2022, 14,999 in 2023, ≈ 89,500 after:
+  WFP's dollar prices use the official rate. In May 2022 they were about 19 times too high.
+- Coverage: 10 food commodities in January 2019; staples from 2021-03; from 2023-06, 8 series
+  whose market names equal the governorate names (Akkar, Bekaa, North, South, Mount Lebanon,
+  El Nabatieh, Baalbek-El Hermel, Beirut).
+
+**RTP exchange rates**
+- 4,928 rows, 2012-01-01 to 2026-08-01 (first of each month). No tag row.
+- Useful columns: `mkt_name`, `adm1_name`, `DATES`, `c_exchange_rate_unofficial` (close).
+  `exchange_rate_unofficial` equals the close. Most other columns are empty for Lebanon.
+- 28 markets: WFP's 27 with **identical names**, plus "Market Average" (out of scope).
+- The rate is identical across the 27 markets every month: in practice one national market rate.
+- Beirut's rate is within ±3% of WFP's own unofficial rate over 76 months.
+
+**CAS (dropped 2 Dec):** the workbook holds only the latest two months and the same month a year
+earlier; no history. See section 3, "CPI source change".
+
+**IMF CPI** (2 Dec): no key needed; XML, one `Series` with one `Obs` per month
+(`TIME_PERIOD="2019-M01"`, `OBS_VALUE`). Requested from 2012-01 (`config.IMF_START_PERIOD`) so every
+WFP price month has a CPI (D8, BR3): 176 months to 2026-08 for both series, no gaps, no nulls.
+Food CPI 2019-01 = 113.3, 2026-08 = 37,122.0.
+
+**World Bank** (2 Dec): 26 records per indicator (2000 to 2025). Nulls: CPI level 2000 to 2007,
+inflation 2000 to 2008 (kept as NULL, logged); official rate has none (1,507.5 to 2022,
+13,875.6 in 2023, 89,500 after).
+
+---
+
+## 5. Transform
+
+### 5.1 Staging (Week 5, six steps in order: rename, cast, standardize, placeholders → NULL, one row per key, flag)
+
+Each staging function lives in `src/transform/staging.py`, takes raw file path(s), starts with a
+copy, logs rows in and out, and returns a table at the source's own grain. No joins in staging.
+
+- **`stg_wfp_prices`**: read with `wfp_prices.parse_csv`. Rename `admin1 → governorate`,
+  `admin2 → district`, `market → market_name`, `price → price_lbp`, `usdprice → usd_official`,
+  `unit → unit_raw`. Cast `date` with `format="%Y-%m-%d"`, then `month` = first of month; prices
+  float; ids string. **Out of scope** (filtered by a written rule, counted, not quarantined):
+  `category == "non-food"`. The "Exchange rate (unofficial)" rows go to a side table for the
+  Beirut cross-check. Units: `config/units.csv` maps each raw unit to (quantity, standard unit),
+  for example `900 G → 0.9, kg`; standard units are kg, L or each.
+- **`stg_market_fx`**: keep `mkt_name → market_name`, `DATES → month`, `c_exchange_rate_unofficial →
+  fx_lbp_per_usd`; drop "Market Average"; one row per (market_name, month).
+- **`stg_wb_indicators`**: long table (indicator, year, value); nulls kept and logged.
+- **`stg_imf_cpi`**: one row per (month, series) with series `cpi_all` and `cpi_food`; month from
+  the SDMX period (`2019-M01` → 2019-01-01); value float; one row per key.
+
+**Row accounting** (asserted every run, saved to `run_log`):
+`raw WFP rows = loaded + quarantined + out of scope (non-food) + duplicate copies removed`.
+
+### 5.2 Joins (Week 6, Lab 3): left join, `validate="many_to_one"`, row count unchanged, anti-join reported
+
+- **J1** prices → market exchange rate on (`market_name`, `month`).
+- **J2** prices → IMF monthly CPI on `month`.
+Unmatched rows are listed in the log with a reason, never dropped.
+
+### 5.3 Business rules (`src/transform/rules.py`, documented in `docs/business_rules.md`)
+
+Parameters (`base_month`, `as_of`) are arguments, never read from the clock.
+
+| Rule | Definition |
+| --- | --- |
+| BR1 | `price_per_unit_lbp = price_lbp / qty_in_std_unit` |
+| BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price) |
+| BR3 | `real_price_lbp = price_per_unit_lbp × CPI(base_month) / CPI(month)` |
+| BR4 | Indices, January 2019 = 100: the chained food index (5.4); CPI index = CPI / CPI(base) × 100 for overall and food CPI; exchange-rate index = rate / rate(base) × 100 |
+
+### 5.4 The chained food index (BR4), exactly
+
+For a scope S (one governorate, or the whole country) and optionally one commodity:
+1. For month t, take every (market, commodity) in S priced in t and in the previous priced month.
+2. Change per pair = price(t) / price(previous).
+3. Per commodity: geometric mean of its pairs' changes.
+4. Month change = geometric mean over commodities (one commodity when filtered).
+5. Index(base_month) = 100; Index(t) = Index(previous) × month change.
+6. A month with no matched pairs: index NULL; the next month compares with the last priced month.
+The national index runs the same chain over all markets; it is never the mean of governorate indices.
+Store `n_pairs` and `n_commodities` per month so the dashboard can show coverage.
+Prices before the base month are kept in the warehouse but the chain starts at the base month.
+
+---
+
+## 6. Data tests (exactly five; Week 5 severities)
+
+Framework in `src/quality/`: each test returns its failing rows; one runner applies the severity
+and writes `dq_test_results` (run_date, test, severity, rows_failed, status). Quarantined rows go
+to `quarantine` with `reason`, `test_name`, `quarantined_at`, `run_date`.
+
+| # | Test | Severity |
+| --- | --- | --- |
+| T1 | Parsed rows = the source file's record count, and never 0 (each source) | Stop |
+| T2 | Usable price row: `price_lbp` present and > 0, unit known in `config/units.csv`, month between 2012-01 and the run month | Quarantine |
+| T3 | Each commodity has exactly one standard unit after BR1 | Stop |
+| T4 | (market, commodity, month) unique in `fact_price` | Stop |
+| T5 | Every key in `fact_price` exists in its dimension | Stop |
+
+**Logged, not tests:** anti-join counts; month-on-month jumps > 5× (column `is_outlier`, rows kept);
+RTP vs WFP Beirut rate (warn if > 10% apart); IMF monthly CPI averaged per year vs World Bank
+yearly inflation; new markets or commodities not seen before.
+
+---
+
+## 7. Warehouse (DuckDB star schema)
+
+Grain of the fact table: **one retail price per market, commodity and month.**
+
+| Table | Key | Columns |
+| --- | --- | --- |
+| `fact_price` | (`date_key`, `market_key`, `commodity_key`) | `price_lbp`, `price_per_unit_lbp`, `real_price_lbp`, `fx_lbp_per_usd`, `usd_market`, `usd_official`, `is_outlier`, `run_date` |
+| `dim_date` | `date_key` = YYYYMM | `month_start`, `year`, `quarter`, `month_name`, `cpi`, `cpi_index`, `food_cpi_index`, `fx_lbp_per_usd`, `fx_index`, `official_rate` |
+| `dim_market` | `market_key` | `market_id`, `market_name`, `district`, `governorate`, `latitude`, `longitude` |
+| `dim_commodity` | `commodity_key` | `commodity_id`, `commodity_name`, `category`, `unit_raw`, `std_unit`, `qty_in_std_unit` |
+| `mart_food_index` | (`scope`, `commodity`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = governorate or "National"; `commodity` = name or "All food" |
+| `quarantine`, `dq_test_results`, `run_log` | | operations tables |
+
+- Surrogate keys are deterministic (ordered by the WFP natural ids), so a re-run gives the same keys.
+- **Publish replaces, never appends**, inside one transaction; a failure leaves the previous tables.
+- Guard: if the new fact table has fewer than 95% of the previous run's rows, stop before replacing.
+- Re-run proof for the report: run twice, compare each table's `count(*)` and checksum.
+
+---
+
+## 8. Running (Week 7)
+
+```
+python run_pipeline.py --run-date 2026-12-07 [--skip-extract] [--force-download] [--raw-dir DIR] [--db FILE]
+```
+
+- `--run-date` defaults to yesterday (`src.runtime.default_run_date`, the only clock read).
+- `--skip-extract` uses the newest raw files already on disk (demo safety, CI, Run button).
+- `main()`: extract (with `with_retries`) → stage → test → build_marts → publish → `record_run`,
+  inside `try/except`; on failure log the error, record the failed run, `raise SystemExit(1)`.
+- `run_log` columns: `run_date`, `started_at`, `finished_at`, `status`, `rows_loaded`,
+  `rows_quarantined`, `rows_out_of_scope`, `error`.
+- HDX "unchanged" state (`hdx.save_state`) is saved only after publish succeeds.
+- Log: `timestamp LEVEL message`, row counts at every hand-off, last line states the outcome.
+
+---
+
+## 9. Dashboard (Dash, `dashboard/app.py`, `debug=False`, reads only the warehouse)
+
+Open a short read-only DuckDB connection per query and close it (the pipeline may be writing).
+
+**Answer tab** (filters: governorate dropdown incl. "National"; commodity dropdown incl. "All food")
+- "Data as of" line: last successful `run_date` from `run_log` and the latest price month.
+- KPI tile 1: food index today as "×N since January 2019", with the dollar and CPI multiples under it.
+- KPI tile 2: food index change vs previous month, with the month before for comparison.
+- Chart 1 (line, linear axis from 0): food index, CPI index, exchange-rate index since 2019-01.
+- Chart 2 (sorted horizontal bars): % change since 2019-01 per governorate; the selected one highlighted.
+- Chart 3 (line): market-rate dollar price vs WFP official-rate dollar price for the chosen commodity.
+- Callbacks only filter rows and pick columns; all calculations stay in the pipeline.
+
+**Pipeline tab**
+- Architecture diagram image; last runs from `run_log`; row accounting of the latest run as bars;
+  the 5 tests from `dq_test_results`; the `quarantine` table.
+- **Run button**: run-date picker (default yesterday) + "use saved raw files" checkbox (ticked =
+  `--skip-extract`). Starts `python run_pipeline.py ...` with `subprocess.Popen`; a `dcc.Interval`
+  shows `logs/run_<run_date>.log` live; button disabled while running; lock file
+  `data/state/run.lock`; on finish, refresh both tabs; a failed run shows in red. Local use only.
+
+---
+
+## 10. Unit tests (exactly four, pytest, no network)
+
+| # | Checks |
+| --- | --- |
+| U1 | `parse_csv` keeps every real row, with and without a `#` tag row |
+| U2 | Unit conversion (BR1): known units give the right quantity and standard unit; an unknown unit is flagged |
+| U3 | Chained index: known example (100 → 104.9 → 115.4); a commodity appearing or disappearing causes no jump; a gap month is NULL and the chain continues |
+| U4 | Publishing twice into a temporary DuckDB gives identical counts and checksums |
+
+---
+
+## 11. CI (the bonus extension)
+
+`.github/workflows/ci.yml`, on push and pull request, Ubuntu, Python 3.11:
+checkout → install requirements → `pytest -v` → `run_pipeline.py --skip-extract --raw-dir tests/fixtures/raw --db ci.duckdb` → the same command again.
+Fixtures: small real samples (about 200 rows of WFP and RTP, the World Bank pages, the IMF CPI
+responses) committed in `tests/fixtures/raw/`, with a README naming the sources and licences.
+README gets a CI status badge. The report shows a green run.
+
+---
+
+## 12. Report and presentation
+
+**Report (6 to 8 pages):** question and users; sources and profiling findings (peg, line 2,
+coverage, CAS publishing only its latest month and the switch to the IMF API); architecture; extraction; transformation and quality with the row-accounting chart;
+star schema and grain; results with dashboard screenshots; running and the re-run proof;
+limitations (FX rates are model estimates and the same in every market; chained index without
+weights and with a changing basket); AI disclosure.
+
+**Talk (10 min):** question and sources (2) → architecture (2) → live run with `--skip-extract`
+and the Pipeline tab (2) → Answer tab (2) → one data problem and its fix: the official-rate
+peg, and the chained index (2).
+
+---
+
+## 13. Coding rules for this project
+
+- The student must be able to explain **every line** in the oral questions. Prefer plain, readable
+  pandas and SQL over clever code. Small functions with one job each, short docstrings that name
+  the lecture method they apply (W1 to W7, Labs 1 to 3).
+- Every step logs its row count in and out.
+- No constants hidden in functions: settings go in `src/config.py`, mappings in `config/*.csv`.
+- Never read the clock outside `src.runtime.default_run_date`.
+- Never edit files under `data/raw/`.
+- `.env`, `data/` and `logs/` are never committed.
+- Commit small and often with clear messages.

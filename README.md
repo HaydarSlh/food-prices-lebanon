@@ -1,0 +1,33 @@
+# Food prices in Lebanese markets: a data pipeline
+
+DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alone.
+
+**Question.** Since January 2019, how has a monthly food price index (January 2019 = 100)
+moved in each Lebanese governorate, compared with the consumer price index and the
+market exchange-rate index?
+
+> Work in progress: extraction is done; staging, tests, warehouse and dashboard follow.
+
+## Sources
+
+| Source | Type | Licence |
+| --- | --- | --- |
+| [WFP food prices, Lebanon](https://data.humdata.org/dataset/wfp-food-prices-for-lebanon) | CSV file, found through the HDX catalogue API | CC BY-IGO |
+| [World Bank Real Time Prices, Lebanon (currency)](https://data.humdata.org/dataset/lebanon-real-time-prices) | CSV file, found through the HDX catalogue API | CC BY |
+| [World Bank Indicators API](https://datahelpdesk.worldbank.org/knowledgebase/articles/889392) | REST API, paginated JSON | CC BY 4.0 |
+| [IMF Consumer Price Index](https://data.imf.org/en/datasets/IMF.STA:CPI) (Lebanon's CPI from CAS, monthly) | REST API, SDMX 2.1 XML | IMF terms: reuse with attribution |
+
+## Run it from a fresh clone
+
+Python 3.10 or newer.
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env      # macOS/Linux: cp .env.example .env ; then put your email in it
+python -m src.extract.run --run-date 2026-12-01
+```
+
+Raw files land in `data/raw/<source>/<run date>/`, untouched, with one line per file in
+`data/raw/manifest.jsonl` (URL, time, size, SHA-256). The log is in `logs/`.
