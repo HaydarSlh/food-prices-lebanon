@@ -8,7 +8,7 @@ DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alon
 moved in each Lebanese governorate, compared with the consumer price index and the
 market exchange-rate index?
 
-> Work in progress: the pipeline and the dashboard work; CI, report and slides follow.
+> The pipeline, the dashboard and CI work. Report: `docs/report/report.pdf`; slides: `docs/slides/slides.pdf`.
 
 ## Sources
 

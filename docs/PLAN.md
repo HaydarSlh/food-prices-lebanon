@@ -112,6 +112,17 @@ repeats the one decision that must appear in the report and slides.
   **First CI run on GitHub: green** (run 46973628737, 38 s; Python 3.11: every step passed, so the
   code also runs on 3.11). Note from GitHub: the actions' Node.js 20 is deprecated (they run on
   Node.js 24 instead; no action needed now).
+- 2 Dec: PR #5 (step 6) merged.
+- 3 Dec: **step 7, drafts** (branch `report-slides-and-rehearsal`). Report `docs/report/report.docx`
+  and `.pdf` (6 pages, 9 figures, sections of plan 12), slides `docs/slides/slides.pptx` and `.pdf`
+  (12 slides, speaker notes with the timing of the 10-minute talk), `docs/rehearsal.md` (setup, demo
+  steps, fallbacks, expected questions, submission checklist). Made by `tools/make_figures.py`
+  (coverage chart, CI run image), `tools/make_report.py`, `tools/make_slides.py`,
+  `tools/export_pdf.ps1` (Word and PowerPoint export the PDFs); libraries in
+  `tools/requirements.txt` (not the pipeline's). Dashboard screenshots in `docs/report/figures/`.
+  From now on the .docx and .pptx are edited by hand; the scripts made the first drafts.
+  **Still to do (Haidar):** the red placeholders in the report (IMF approval; AI disclosure in his
+  own words); read both; rehearse twice with the live run; tag `v1.0`; upload the PDFs.
   **Fresh-clone test** (clone from GitHub into an empty folder, new venv, `pip install -r
   requirements.txt`, `.env` from `.env.example`): `pytest` 4 passed; fixture run success; full run
   with extraction, run date 2026-12-01, 38 s, success, and the six tables have **the same counts and
@@ -138,7 +149,7 @@ repeats the one decision that must appear in the report and slides.
 5. ~~Dash app: Answer tab and Pipeline tab with the Run button (section 9)~~ (done, branch
    `dashboard-answer-and-pipeline-tabs`).
 6. ~~CI with fixtures (section 11). README. Fresh-clone test.~~ (done, branch `ci-fixtures-and-fresh-clone`)
-7. Report, slides, rehearsal (section 12).
+7. Report, slides, rehearsal (section 12): drafts done (branch `report-slides-and-rehearsal`); Haidar's review, rehearsal, `v1.0` and upload remain.
 
 **Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to
 `main` per step; only the deadline holds)
