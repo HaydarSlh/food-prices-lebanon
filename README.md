@@ -26,8 +26,13 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env      # macOS/Linux: cp .env.example .env ; then put your email in it
-python -m src.extract.run --run-date 2026-12-01
+python run_pipeline.py --run-date 2026-12-01                  # the whole pipeline
+python run_pipeline.py --run-date 2026-12-01 --skip-extract   # no network: newest saved raw files
+pytest -v                                                     # the four unit tests
 ```
 
 Raw files land in `data/raw/<source>/<run date>/`, untouched, with one line per file in
-`data/raw/manifest.jsonl` (URL, time, size, SHA-256). The log is in `logs/`.
+`data/raw/manifest.jsonl` (URL, time, size, SHA-256). The warehouse is
+`data/warehouse/food_prices.duckdb`. The log of a run is `logs/run_<run date>.log`; its last line
+states the outcome, and a failed run exits with code 1. To extract only:
+`python -m src.extract.run --run-date 2026-12-01`.
