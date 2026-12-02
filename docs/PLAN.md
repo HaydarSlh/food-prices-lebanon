@@ -39,6 +39,8 @@ repeats the one decision that must appear in the report and slides.
   recomputation of each rule; real = nominal in January 2019; May 2022 official/market dollar
   ratio 19.2 (matches profiling); anti-join report, `many_to_one` guard and missing-base-month
   guard with broken inputs.
+- 2 Dec: BR2 also gives `usd_official_per_unit` (decided 2 Dec: chart 3 compares it with
+  `usd_market`; `usd_official` kept per pack for traceability). Added to `fact_price` (section 7).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -240,7 +242,7 @@ Parameters (`base_month`, `as_of`) are arguments, never read from the clock.
 | Rule | Definition |
 | --- | --- |
 | BR1 | `price_per_unit_lbp = price_lbp / qty_in_std_unit` |
-| BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price) |
+| BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price); `usd_official_per_unit = usd_official / qty_in_std_unit` (WFP's official-rate dollar price on the same unit, for chart 3). `usd_official` stays per pack, as WFP delivered it, for traceability |
 | BR3 | `real_price_lbp = price_per_unit_lbp × CPI(base_month) / CPI(month)` |
 | BR4 | Indices, January 2019 = 100: the chained food index (5.4); CPI index = CPI / CPI(base) × 100 for overall and food CPI; exchange-rate index = rate / rate(base) × 100 |
 
@@ -285,7 +287,7 @@ Grain of the fact table: **one retail price per market, commodity and month.**
 
 | Table | Key | Columns |
 | --- | --- | --- |
-| `fact_price` | (`date_key`, `market_key`, `commodity_key`) | `price_lbp`, `price_per_unit_lbp`, `real_price_lbp`, `fx_lbp_per_usd`, `usd_market`, `usd_official`, `is_outlier`, `run_date` |
+| `fact_price` | (`date_key`, `market_key`, `commodity_key`) | `price_lbp`, `price_per_unit_lbp`, `real_price_lbp`, `fx_lbp_per_usd`, `usd_market`, `usd_official` (per pack, as delivered), `usd_official_per_unit`, `is_outlier`, `run_date` |
 | `dim_date` | `date_key` = YYYYMM | `month_start`, `year`, `quarter`, `month_name`, `cpi`, `cpi_index`, `food_cpi_index`, `fx_lbp_per_usd`, `fx_index`, `official_rate` |
 | `dim_market` | `market_key` | `market_id`, `market_name`, `district`, `governorate`, `latitude`, `longitude` |
 | `dim_commodity` | `commodity_key` | `commodity_id`, `commodity_name`, `category`, `unit_raw`, `std_unit`, `qty_in_std_unit` |
@@ -326,7 +328,7 @@ Open a short read-only DuckDB connection per query and close it (the pipeline ma
 - KPI tile 2: food index change vs previous month, with the month before for comparison.
 - Chart 1 (line, linear axis from 0): food index, CPI index, exchange-rate index since 2019-01.
 - Chart 2 (sorted horizontal bars): % change since 2019-01 per governorate; the selected one highlighted.
-- Chart 3 (line): market-rate dollar price vs WFP official-rate dollar price for the chosen commodity.
+- Chart 3 (line): `usd_market` vs `usd_official_per_unit` (both US$ per standard unit) for the chosen commodity.
 - Callbacks only filter rows and pick columns; all calculations stay in the pipeline.
 
 **Pipeline tab**

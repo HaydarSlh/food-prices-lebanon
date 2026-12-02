@@ -33,15 +33,23 @@ pack size in kg, L or items makes prices comparable.
 Example: 86,119.85 / 0.8 = **107,649.81 LBP per kg**.
 NULL only if the unit is unknown, and such rows are quarantined by data test T2 before this rule.
 
-## BR2: dollar price at the market rate
+## BR2: dollar prices per unit, at the market rate and at the official rate
 
 `usd_market = price_per_unit_lbp / fx_lbp_per_usd`
+
+`usd_official_per_unit = usd_official / qty_in_std_unit`
 
 WFP's own dollar price (`usd_official`) uses the official rate, which stayed near 1,507.5 LBP
 until 2022 while the market rate rose. In May 2022 WFP's dollar prices were 19.2 times the
 market-rate price (median over all food rows). The market rate is what people paid.
-Example: 107,649.81 / 89,504.61 = **US$ 1.20 per kg**.
-NULL when J1 found no rate for that market and month.
+
+`usd_official` is per pack, as WFP delivered it, and is kept unchanged for traceability.
+`usd_official_per_unit` puts it on the same unit as `usd_market`; chart 3 compares these two.
+
+Example: market rate 107,649.81 / 89,504.61 = **US$ 1.20 per kg**;
+official rate US$ 0.96 per 800 G pack / 0.8 = **US$ 1.20 per kg** (since 2024 both rates are
+about 89,500, so the two agree; before 2023 they are far apart).
+`usd_market` is NULL when J1 found no rate for that market and month.
 
 ## BR3: real price (prices of the base month)
 

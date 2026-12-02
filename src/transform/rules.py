@@ -6,6 +6,7 @@ input always gives the same output (Week 7).
 
   BR1  price_per_unit_lbp = price_lbp / qty_in_std_unit
   BR2  usd_market         = price_per_unit_lbp / fx_lbp_per_usd
+       usd_official_per_unit = usd_official / qty_in_std_unit
   BR3  real_price_lbp     = price_per_unit_lbp x CPI(base_month) / CPI(month)
   BR4  the indices (chained food index, CPI index, exchange-rate index): written next
 """
@@ -36,15 +37,23 @@ def br1_price_per_unit(prices: pd.DataFrame) -> pd.DataFrame:
 
 
 def br2_usd_market(prices: pd.DataFrame) -> pd.DataFrame:
-    """BR2: the price per unit in US dollars at the MARKET rate of that market and month (J1).
+    """BR2: dollar prices per standard unit, at the market rate and at the official rate.
 
-    It replaces WFP's own dollar price (usd_official), which uses the official rate: that rate
-    stayed at about 1,507.5 LBP until 2022 while the market rate rose, so in May 2022 WFP's
-    dollar prices were about 19 times too high. NULL when J1 found no rate.
+    usd_market            = price_per_unit_lbp / fx_lbp_per_usd   (market rate of that market
+                            and month, from J1; NULL when J1 found no rate)
+    usd_official_per_unit = usd_official / qty_in_std_unit        (WFP's own dollar price, which
+                            uses the official rate, brought to the same unit so chart 3 can
+                            compare the two)
+
+    usd_official itself is kept exactly as WFP delivered it (per pack), for traceability.
+    The official rate stayed at about 1,507.5 LBP until 2022 while the market rate rose, so in
+    May 2022 WFP's dollar prices were about 19 times the market-rate price.
     """
     df = prices.copy()
     df["usd_market"] = df["price_per_unit_lbp"] / df["fx_lbp_per_usd"]
+    df["usd_official_per_unit"] = df["usd_official"] / df["qty_in_std_unit"]
     log_rule("BR2 usd at market rate", df, "usd_market")
+    log_rule("BR2 usd at official rate", df, "usd_official_per_unit")
     return df
 
 
