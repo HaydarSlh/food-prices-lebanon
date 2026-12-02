@@ -10,6 +10,7 @@ input always gives the same output (Week 7).
   BR3  real_price_lbp     = price_per_unit_lbp x CPI(base_month) / CPI(month)
   BR4  indices, base month = 100: CPI and food CPI index, exchange-rate index (simple
        ratios to the base month) and the chained food index (section 5.4 of the plan)
+  BR5  median over markets of usd_market and usd_official_per_unit, per commodity and month
 """
 import logging
 
@@ -224,3 +225,26 @@ def br4_food_index_mart(prices: pd.DataFrame, base_month: str = config.BASE_MONT
     mart = pd.concat(parts, ignore_index=True)
     log.info("rule BR4 food index | %d scopes | %d rows | %s to %s", len(parts), len(mart), base_month, as_of)
     return mart
+
+
+# --- BR5: one dollar price per commodity and month, across markets (chart 3) -------------------
+
+def br5_commodity_price(prices: pd.DataFrame) -> pd.DataFrame:
+    """BR5: for each commodity and month, the MEDIAN over markets of usd_market and of
+    usd_official_per_unit (both US$ per standard unit, from BR2), and n_markets, the number of
+    markets that priced the commodity that month.
+
+    The median, not the mean: a wrong price in a minority of markets does not move it. It cannot
+    correct a month in which most markets jump together, as tomato paste in April 2021 (21 of 22
+    markets about 10 times March and May): such months stay visible in chart 3, and their rows
+    are flagged is_outlier in fact_price. A market without a value (NULL) is left out of the median. Returns commodity, month, median_usd_market, median_usd_official_per_unit,
+    n_markets; one row per (commodity, month).
+    """
+    out = (prices.groupby(["commodity", "month"])
+                 .agg(median_usd_market=("usd_market", "median"),
+                      median_usd_official_per_unit=("usd_official_per_unit", "median"),
+                      n_markets=("market_id", "nunique"))
+                 .reset_index())
+    log.info("rule BR5 commodity price | %d commodities | %d rows (commodity x month) | markets per row %d to %d",
+             out["commodity"].nunique(), len(out), out["n_markets"].min(), out["n_markets"].max())
+    return out

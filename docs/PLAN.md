@@ -55,6 +55,18 @@ repeats the one decision that must appear in the report and slides.
   2.83% over 76 months (warn above 10%); IMF yearly-average inflation vs World Bank, 2013 to 2025,
   identical to 0.00 points (warn above 0.5). Warnings checked with broken inputs.
 - 2 Dec: git: one branch per step, PR to `main` (HaydarSlh/food-prices-lebanon).
+- 2 Dec: PR #1 (step 2) merged. Section 4.1: the three checks on the food index vs food CPI gap.
+- 2 Dec: **warehouse** (step 3, branch `warehouse-star-schema`): star schema, `mart_food_index`,
+  idempotent publish, T4 and T5 (section 7, "Implementation"). Run 2026-12-01 into a scratch
+  database: dim_date 176, dim_market 27, dim_commodity 29, fact_price 34,134, mart_food_index 828
+  rows; all 8 test results pass; publishing twice gives identical counts and checksums. Checked
+  to stop with the stored tables unchanged: T4 (duplicate key), T5 (orphan key), size guard
+  (half the rows), schema check (extra column), and a database error injected inside the
+  transaction (rolled back). The real warehouse file is written by `run_pipeline.py` (step 4).
+- 2 Dec: **BR5 and `mart_commodity_price`** (approved): per commodity and month, the median over
+  markets of `usd_market` and `usd_official_per_unit`, and `n_markets`; 2,279 rows; identical on
+  re-publish. Finding: the median does not absorb a jump shared by most markets (tomato paste
+  April 2021: 21 of 22 markets ~10×; see section 4, WFP).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -70,7 +82,8 @@ repeats the one decision that must appear in the report and slides.
       WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
 2. ~~Joins, business rules BR1 to BR4, chained food index, cross-checks~~ (done, branch
    `business-rules-and-food-index`, PR #1 to `main`), including D13 (option D).
-3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
+3. ~~Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5~~ (done, branch
+   `warehouse-star-schema`, PR #2), with `mart_commodity_price` (BR5) for chart 3.
 4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
 6. CI with fixtures (section 11). README. Fresh-clone test.
@@ -195,6 +208,12 @@ example 100 → 104.9 → 115.4 → 113.1.
   from 2020-05; these are the only `priceflag == "aggregate"` rows).
 - `price / usdprice` ≈ 1,505 in every year 2012 to 2022, 14,999 in 2023, ≈ 89,500 after:
   WFP's dollar prices use the official rate. In May 2022 they were about 19 times too high.
+- Month-on-month jumps above 5× shared by most markets of a commodity (2 Dec): tomato paste
+  April 2021 (21 of 22 markets ~10× March and May), sugar April 2021 (23 of 24), canned sardines
+  August 2021 (23 of 23); October 2022 lettuce (25 of 26), cabbage (18 of 26), cucumbers (16 of
+  26). Likely errors at the source for the first three (they reverse the next month). Rows kept and
+  flagged `is_outlier`; the median of BR5 cannot remove them; they show in chart 3 and briefly in
+  the chained index (the jump and its reversal cancel out).
 - Coverage: 10 food commodities in January 2019; staples from 2021-03; from 2023-06, 8 series
   whose market names equal the governorate names (Akkar, Bekaa, North, South, Mount Lebanon,
   El Nabatieh, Baalbek-El Hermel, Beirut).
@@ -319,6 +338,7 @@ Parameters (`base_month`, `as_of`) are arguments, never read from the clock.
 | BR2 | `usd_market = price_per_unit_lbp / fx_lbp_per_usd` (replaces WFP's official-rate dollar price); `usd_official_per_unit = usd_official / qty_in_std_unit` (WFP's official-rate dollar price on the same unit, for chart 3). `usd_official` stays per pack, as WFP delivered it, for traceability |
 | BR3 | `real_price_lbp = price_per_unit_lbp × CPI(base_month) / CPI(month)` |
 | BR4 | Indices, January 2019 = 100: the chained food index (5.4); CPI index = CPI / CPI(base) × 100 for overall and food CPI; exchange-rate index = rate / rate(base) × 100 |
+| BR5 | Per commodity and month: `median_usd_market` = median over markets of `usd_market`; `median_usd_official_per_unit` = median over markets of `usd_official_per_unit`; `n_markets` = markets that priced it (approved 2 Dec, for chart 3). Median, not mean: robust to a wrong price in a minority of markets |
 
 ### 5.4 The chained food index (BR4), exactly
 
@@ -369,12 +389,26 @@ Grain of the fact table: **one retail price per market, commodity and month.**
 | `dim_market` | `market_key` | `market_id`, `market_name`, `district`, `governorate`, `latitude`, `longitude` |
 | `dim_commodity` | `commodity_key` | `commodity_id`, `commodity_name`, `category`, `unit_raw`, `std_unit`, `qty_in_std_unit` |
 | `mart_food_index` | (`scope`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = one of the 8 governorates or "National"; always all food (D13), so there is no commodity column. 9 scopes × 92 months (2019-01 to the latest price month) |
+| `mart_commodity_price` | (`commodity`, `month`) | `median_usd_market`, `median_usd_official_per_unit`, `n_markets` (BR5): one dollar price per commodity and month for chart 3, all 29 food commodities, all months from 2012 (D8) |
 | `quarantine`, `dq_test_results`, `run_log` | | operations tables |
 
 - Surrogate keys are deterministic (ordered by the WFP natural ids), so a re-run gives the same keys.
 - **Publish replaces, never appends**, inside one transaction; a failure leaves the previous tables.
 - Guard: if the new fact table has fewer than 95% of the previous run's rows, stop before replacing.
 - Re-run proof for the report: run twice, compare each table's `count(*)` and checksum.
+
+**Implementation (2 Dec, branch `warehouse-star-schema`):** `src/load/star.py` builds the tables
+(schema written once in `star.TABLE_COLUMNS`; keys numbered in the order of WFP's numeric ids);
+`src/load/warehouse.py` publishes:
+0. schema check: each table has exactly the columns of `TABLE_COLUMNS`;
+1. the new tables are registered in DuckDB as `new_<table>` (queryable, not stored);
+2. T4 and T5 run in SQL on the new tables (`checks.t4_fact_key_unique`, `t5_fact_keys_in_dims`);
+3. size guard (`config.PUBLISH_MIN_RATIO` = 0.95); 4. new markets or commodities logged;
+5. `CREATE OR REPLACE` of the six tables inside one transaction; any error → `ROLLBACK`.
+`record_quality` stores `dq_test_results` and `quarantine` (explicit DDL) per run date: delete this
+run date's rows, insert (history kept, re-runs not duplicated). `table_checksums`: `count(*)` and
+`sum(hash(row))` per table. `dim_date` covers 2012-01 to the latest price month (176 months);
+`official_rate` is NULL for 2026 (no World Bank value yet).
 
 ---
 
@@ -407,10 +441,12 @@ the KPI tiles, chart 1 and chart 2; the **commodity** dropdown (all 29 food comm
 - KPI tile 2: food index change vs previous month, with the month before for comparison.
 - Chart 1 (line, linear axis from 0): food index, CPI index, exchange-rate index since 2019-01.
 - Chart 2 (sorted horizontal bars): % change since 2019-01 per governorate; the selected one highlighted.
-- Chart 3 (line): `usd_market` vs `usd_official_per_unit` (both US$ per standard unit, e.g. per kg) for
-  the chosen commodity, from `fact_price`: a price, not an index, so every commodity has data.
-  Not filtered by governorate. **Open:** a line needs one value per month across markets; how
-  to combine the markets (and in which pipeline table) is decided with the warehouse step.
+- Chart 3 (line), from `mart_commodity_price` (BR5), for the chosen commodity, since 2019-01: two
+  lines, `median_usd_market` and `median_usd_official_per_unit` (US$ per standard unit; the axis
+  title names the unit from `dim_commodity.std_unit`, e.g. "US$ per kg"). A price, not an index,
+  so every commodity has data. Not filtered by governorate. Hover shows the month, both prices and
+  `n_markets`. A dashed vertical line at June 2023 labelled "WFP switches from 27 markets to 8
+  governorate series".
 - Callbacks only filter rows and pick columns; all calculations stay in the pipeline.
 
 **Pipeline tab**
