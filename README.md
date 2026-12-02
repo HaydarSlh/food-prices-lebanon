@@ -6,7 +6,7 @@ DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alon
 moved in each Lebanese governorate, compared with the consumer price index and the
 market exchange-rate index?
 
-> Work in progress: extraction is done; staging, tests, warehouse and dashboard follow.
+> Work in progress: the pipeline and the dashboard work; CI, report and slides follow.
 
 ## Sources
 
@@ -29,6 +29,7 @@ copy .env.example .env      # macOS/Linux: cp .env.example .env ; then put your 
 python run_pipeline.py --run-date 2026-12-01                  # the whole pipeline
 python run_pipeline.py --run-date 2026-12-01 --skip-extract   # no network: newest saved raw files
 pytest -v                                                     # the four unit tests
+python -m dashboard.app                                       # dashboard: http://127.0.0.1:8050
 ```
 
 Raw files land in `data/raw/<source>/<run date>/`, untouched, with one line per file in
@@ -36,3 +37,8 @@ Raw files land in `data/raw/<source>/<run date>/`, untouched, with one line per 
 `data/warehouse/food_prices.duckdb`. The log of a run is `logs/run_<run date>.log`; its last line
 states the outcome, and a failed run exits with code 1. To extract only:
 `python -m src.extract.run --run-date 2026-12-01`.
+
+The dashboard reads only the warehouse. Its **Answer** tab has the governorate filter (tiles,
+charts 1 and 2) and the commodity filter (chart 3); every chart has a "Table view". Its
+**Pipeline** tab shows the last runs, the row accounting, the data tests and the quarantine, and
+has a **Run** button (local use only) that starts `run_pipeline.py` and shows its log live.
