@@ -136,8 +136,8 @@ def br4_fx_index(market_fx: pd.DataFrame, base_month: str = config.BASE_MONTH) -
 def chained_index(prices: pd.DataFrame, base_month: str, as_of: str) -> pd.DataFrame:
     """BR4, the chained food index for ONE scope (plan, section 5.4), from base_month to as_of.
 
-    `prices` holds the rows of the scope only (one governorate or all markets, all food or one
-    commodity), with market_id, commodity, month, price_per_unit_lbp. For each month t:
+    `prices` holds the rows of the scope only (one governorate or all markets), with
+    market_id, commodity, month, price_per_unit_lbp. For each month t:
       1. pairs = every (market, commodity) priced in t AND in the last month that has an index;
       2. change of a pair = price(t) / price(that month);
       3. per commodity: geometric mean of its pairs' changes;
@@ -161,7 +161,7 @@ def chained_index(prices: pd.DataFrame, base_month: str, as_of: str) -> pd.DataF
     wide = wide.reindex(months)  # months with no price at all become empty rows
 
     # Plain NumPy arrays inside the loop: the same steps, without pandas' per-call overhead
-    # (the national series has about 1,000 columns and 92 months, for 90 series).
+    # (the national series has about 1,000 columns and 92 months).
     price = wide.to_numpy()                                   # price[month i, column j]
     commodity_code, commodity_names = pd.factorize(wide.columns.get_level_values("commodity"))
     n_names = len(commodity_names)                            # column j is commodity commodity_code[j]
@@ -199,12 +199,14 @@ def chained_index(prices: pd.DataFrame, base_month: str, as_of: str) -> pd.DataF
 
 def br4_food_index_mart(prices: pd.DataFrame, base_month: str = config.BASE_MONTH,
                         as_of: str | None = None) -> pd.DataFrame:
-    """mart_food_index: the chained index for every scope x commodity choice of the dashboard.
+    """mart_food_index: the chained "All food" index for each scope (decision D13, option D).
 
-    scope     = config.NATIONAL_SCOPE (all markets) or one governorate
-    commodity = config.ALL_FOOD (all commodities) or one commodity
+    scope = config.NATIONAL_SCOPE (all markets) or one of the 8 governorates; every food
+    commodity of the scope enters the chain. There are no single-commodity indices: the
+    dashboard's commodity filter shows prices (chart 3), not an index.
     The national index runs its own chain over all markets: it is never an average of the
     governorate indices. `as_of` (last month, "YYYY-MM") defaults to the newest price month.
+    Returns scope, month, food_index, n_pairs, n_commodities.
     """
     if as_of is None:
         as_of = prices["month"].max().strftime("%Y-%m")
@@ -213,21 +215,12 @@ def br4_food_index_mart(prices: pd.DataFrame, base_month: str = config.BASE_MONT
 
     parts = []
     for scope, in_scope in scopes:
-        choices = [(config.ALL_FOOD, in_scope)]
-        choices += [(c, in_scope[in_scope["commodity"] == c]) for c in sorted(in_scope["commodity"].unique())]
-        for commodity, rows in choices:
-            idx = chained_index(rows, base_month, as_of)
-            idx.insert(0, "commodity", commodity)
-            idx.insert(0, "scope", scope)
-            parts.append(idx)
+        idx = chained_index(in_scope, base_month, as_of)
+        idx.insert(0, "scope", scope)
+        n_null = int(idx["food_index"].isna().sum())
+        level = logging.WARNING if n_null else logging.INFO
+        log.log(level, "rule BR4 food index | %-17s | %d months | %d NULL", scope, len(idx), n_null)
+        parts.append(idx)
     mart = pd.concat(parts, ignore_index=True)
-
-    # a chain that cannot start (no price in the base month) is all NULL: say which ones
-    never_started = mart.groupby(["scope", "commodity"])["food_index"].apply(lambda s: s.isna().all())
-    never_started = never_started[never_started].index.tolist()
-    log.info("rule BR4 food index | %d series (scope x commodity) | %d rows | %s to %s",
-             len(parts), len(mart), base_month, as_of)
-    if never_started:
-        log.warning("rule BR4 food index | %d series have no price in %s, so they stay NULL; "
-                    "e.g. %s", len(never_started), base_month, never_started[:5])
+    log.info("rule BR4 food index | %d scopes | %d rows | %s to %s", len(parts), len(mart), base_month, as_of)
     return mart

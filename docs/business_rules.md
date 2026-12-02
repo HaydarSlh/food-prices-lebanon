@@ -74,7 +74,7 @@ month is the median of the 27 RTP markets; RTP gives them all the same rate (lar
 between markets in any month: 0.00%).
 
 **Chained food index** (plan, section 5.4), for a scope (one governorate, or all markets for
-"National") and either all food or one commodity:
+"National"), all food commodities together. There is no single-commodity index (decision D13):
 
 1. For month t, take every (market, commodity) in the scope priced in t and in the last month
    that has an index.
@@ -104,6 +104,8 @@ Worked example (one pair): prices 10 → 10.49 → 11.54 → 11.31 give 100 → 
 
 Food index by governorate, August 2026: from 5,142 (Akkar) to 7,300 (Beirut).
 
-`mart_food_index` holds 270 series (9 scopes × 30 commodity choices) × 92 months. 180 of these
-series are all NULL: they are single commodities with no price in January 2019 (19 of the 29
-food commodities, including bread, rice, sugar and flour).
+`mart_food_index` holds the "All food" index only (decision D13): 9 scopes (8 governorates +
+National) × 92 months (January 2019 to August 2026), no NULL month. 19 of the 29 food
+commodities have no January 2019 price (bread, rice, sugar, flour among them), so a
+single-commodity index could not start at 100 for them; the dashboard's commodity filter shows
+prices per standard unit instead (chart 3).

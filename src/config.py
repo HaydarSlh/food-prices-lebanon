@@ -62,7 +62,6 @@ BASE_MONTH = "2019-01"  # every index = 100 in this month
 DEFLATOR_SERIES = "cpi_all"  # BR3 deflates prices by the all-items CPI (series name from IMF_SERIES)
 MAX_UNMATCHED_LOGGED = 20    # anti-join report: how many unmatched keys to print in the log
 NATIONAL_SCOPE = "National"  # mart_food_index: the scope that covers every market
-ALL_FOOD = "All food"        # mart_food_index: the "commodity" that covers every food commodity
 
 # --- logged cross-checks (section 6: logged, not tests) ----------------------------------
 FX_CROSSCHECK_MARKET = "Beirut"   # WFP publishes its own unofficial rate for Beirut only

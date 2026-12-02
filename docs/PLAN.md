@@ -49,7 +49,8 @@ repeats the one decision that must appear in the report and slides.
   August 2026, January 2019 = 100: food index National 6,323 (× 63), CPI × 82, food CPI × 328,
   exchange rate × 59; governorates from 5,142 (Akkar) to 7,300 (Beirut). No NULL month in any
   governorate's "All food" index. **180 of 270 series are all NULL**: single commodities with no
-  January 2019 price (19 of 29, incl. bread, rice, sugar, flour). Decision needed.
+  January 2019 price (19 of 29, incl. bread, rice, sugar, flour). Resolved by D13 (option D): the
+  mart keeps only "All food", 9 scopes × 92 months, none NULL.
 - 2 Dec: logged cross-checks (`src/quality/crosschecks.py`): RTP vs WFP Beirut rate, largest gap
   2.83% over 76 months (warn above 10%); IMF yearly-average inflation vs World Bank, 2013 to 2025,
   identical to 0.00 points (warn above 0.5). Warnings checked with broken inputs.
@@ -68,8 +69,7 @@ repeats the one decision that must appear in the report and slides.
    e. (done) Fallback if the IMF API fails on a run (D9): reuse the newest saved IMF answer with a
       WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
 2. ~~Joins, business rules BR1 to BR4, chained food index, cross-checks~~ (done, branch
-   `business-rules-and-food-index`, PR to `main`). **Open question:** single-commodity indices
-   for the 19 commodities with no January 2019 price (see status above).
+   `business-rules-and-food-index`, PR #1 to `main`), including D13 (option D).
 3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
 4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
@@ -120,6 +120,7 @@ claims one causes another.
 | D9 | Fallback (changed 2 Dec): if the IMF request fails, reuse the newest saved IMF raw answer (an earlier run date, both series present and readable) with a WARNING; if none exists, stop the run. The World Bank yearly CPI is no longer a fallback, only the yearly cross-check |
 | D11 | Chart 1 uses a linear axis from 0 (Week 7 rule) |
 | D12 | Two KPI tiles at the top of the Answer tab |
+| D13 | 2 Dec, option D: `mart_food_index` keeps only the "All food" index (8 governorates + National). The governorate filter drives chart 1, chart 2 and the KPI tiles; the commodity filter drives chart 3 only (prices per standard unit, all 29 food commodities). No single-commodity index: 19 of 29 commodities have no January 2019 price |
 | Tests | Exactly **5 data tests** (T1 to T5) and **4 unit tests** (U1 to U4) |
 | UI | Dash app with two tabs: Answer and Pipeline; the Pipeline tab has a Run button |
 
@@ -262,13 +263,16 @@ Parameters (`base_month`, `as_of`) are arguments, never read from the clock.
 
 ### 5.4 The chained food index (BR4), exactly
 
-For a scope S (one governorate, or the whole country) and optionally one commodity:
+For a scope S (one governorate, or the whole country), all food commodities of S together
+(decision D13: no single-commodity index):
 1. For month t, take every (market, commodity) in S priced in t and in the previous priced month.
 2. Change per pair = price(t) / price(previous).
 3. Per commodity: geometric mean of its pairs' changes.
-4. Month change = geometric mean over commodities (one commodity when filtered).
+4. Month change = geometric mean over commodities.
 5. Index(base_month) = 100; Index(t) = Index(previous) × month change.
-6. A month with no matched pairs: index NULL; the next month compares with the last priced month.
+6. A month with no matched pairs: index NULL; the next month compares with the last month that has an index.
+   A scope with no price in the base month cannot start (never the case: all 8 governorates have
+   January 2019 prices).
 The national index runs the same chain over all markets; it is never the mean of governorate indices.
 Store `n_pairs` and `n_commodities` per month so the dashboard can show coverage.
 Prices before the base month are kept in the warehouse but the chain starts at the base month.
@@ -305,7 +309,7 @@ Grain of the fact table: **one retail price per market, commodity and month.**
 | `dim_date` | `date_key` = YYYYMM | `month_start`, `year`, `quarter`, `month_name`, `cpi`, `cpi_index`, `food_cpi_index`, `fx_lbp_per_usd`, `fx_index`, `official_rate` |
 | `dim_market` | `market_key` | `market_id`, `market_name`, `district`, `governorate`, `latitude`, `longitude` |
 | `dim_commodity` | `commodity_key` | `commodity_id`, `commodity_name`, `category`, `unit_raw`, `std_unit`, `qty_in_std_unit` |
-| `mart_food_index` | (`scope`, `commodity`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = governorate or "National"; `commodity` = name or "All food" |
+| `mart_food_index` | (`scope`, `month`) | `food_index`, `n_pairs`, `n_commodities`; `scope` = one of the 8 governorates or "National"; always all food (D13), so there is no commodity column. 9 scopes × 92 months (2019-01 to the latest price month) |
 | `quarantine`, `dq_test_results`, `run_log` | | operations tables |
 
 - Surrogate keys are deterministic (ordered by the WFP natural ids), so a re-run gives the same keys.
@@ -336,13 +340,18 @@ python run_pipeline.py --run-date 2026-12-07 [--skip-extract] [--force-download]
 
 Open a short read-only DuckDB connection per query and close it (the pipeline may be writing).
 
-**Answer tab** (filters: governorate dropdown incl. "National"; commodity dropdown incl. "All food")
+**Answer tab**. Two filters (D13): the **governorate** dropdown (8 governorates + "National") drives
+the KPI tiles, chart 1 and chart 2; the **commodity** dropdown (all 29 food commodities, from
+`dim_commodity`) drives chart 3 only.
 - "Data as of" line: last successful `run_date` from `run_log` and the latest price month.
 - KPI tile 1: food index today as "×N since January 2019", with the dollar and CPI multiples under it.
 - KPI tile 2: food index change vs previous month, with the month before for comparison.
 - Chart 1 (line, linear axis from 0): food index, CPI index, exchange-rate index since 2019-01.
 - Chart 2 (sorted horizontal bars): % change since 2019-01 per governorate; the selected one highlighted.
-- Chart 3 (line): `usd_market` vs `usd_official_per_unit` (both US$ per standard unit) for the chosen commodity.
+- Chart 3 (line): `usd_market` vs `usd_official_per_unit` (both US$ per standard unit, e.g. per kg) for
+  the chosen commodity, from `fact_price`: a price, not an index, so every commodity has data.
+  Not filtered by governorate. **Open:** a line needs one value per month across markets; how
+  to combine the markets (and in which pipeline table) is decided with the warehouse step.
 - Callbacks only filter rows and pick columns; all calculations stay in the pipeline.
 
 **Pipeline tab**
