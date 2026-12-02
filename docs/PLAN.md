@@ -100,6 +100,23 @@ repeats the one decision that must appear in the report and slides.
   blocks a writer. The dashboard's connections last milliseconds, but `warehouse.connect` in the
   pipeline does not retry, so a click exactly during a publish could fail that run (it is then
   recorded as failed and can be run again).
+- 2 Dec: PR #4 (step 5) merged.
+- 2 Dec: **step 6** (branch `ci-fixtures-and-fresh-clone`): `.github/workflows/ci.yml` (section 11:
+  Ubuntu, Python 3.11, `pytest -v`, then the fixture run twice; the log kept as an artifact).
+  Fixtures in `tests/fixtures/raw/`, made by `tests/fixtures/make_fixtures.py` from the real files of
+  2026-12-01 (lines copied byte for byte; `.gitattributes` keeps the bytes). WFP 198 rows (Akkar and
+  Beirut, 2018-07 to 2020-12, eggs, sunflower oil, cabbage, the unofficial exchange rate, diesel),
+  RTP 90 rows, all World Bank pages and both IMF answers; sources and licences in
+  `tests/fixtures/README.md`. Local fixture run, twice: all 8 test results pass, 198 = 130 + 0 + 68
+  + 0, J1 and J2 match 130 of 130. README: CI badge and section.
+  **First CI run on GitHub: green** (run 46973628737, 38 s; Python 3.11: every step passed, so the
+  code also runs on 3.11). Note from GitHub: the actions' Node.js 20 is deprecated (they run on
+  Node.js 24 instead; no action needed now).
+  **Fresh-clone test** (clone from GitHub into an empty folder, new venv, `pip install -r
+  requirements.txt`, `.env` from `.env.example`): `pytest` 4 passed; fixture run success; full run
+  with extraction, run date 2026-12-01, 38 s, success, and the six tables have **the same counts and
+  checksums as the main warehouse**; the dashboard starts and shows the same numbers, no browser
+  console error.
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -120,7 +137,7 @@ repeats the one decision that must appear in the report and slides.
 4. ~~`run_pipeline.py` with `run_log`; unit tests U1 to U4~~ (done, branch `pipeline-runner-and-unit-tests`).
 5. ~~Dash app: Answer tab and Pipeline tab with the Run button (section 9)~~ (done, branch
    `dashboard-answer-and-pipeline-tabs`).
-6. CI with fixtures (section 11). README. Fresh-clone test.
+6. ~~CI with fixtures (section 11). README. Fresh-clone test.~~ (done, branch `ci-fixtures-and-fresh-clone`)
 7. Report, slides, rehearsal (section 12).
 
 **Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to

@@ -1,5 +1,7 @@
 # Food prices in Lebanese markets: a data pipeline
 
+[![CI](https://github.com/HaydarSlh/food-prices-lebanon/actions/workflows/ci.yml/badge.svg)](https://github.com/HaydarSlh/food-prices-lebanon/actions/workflows/ci.yml)
+
 DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alone.
 
 **Question.** Since January 2019, how has a monthly food price index (January 2019 = 100)
@@ -42,3 +44,14 @@ The dashboard reads only the warehouse. Its **Answer** tab has the governorate f
 charts 1 and 2) and the commodity filter (chart 3); every chart has a "Table view". Its
 **Pipeline** tab shows the last runs, the row accounting, the data tests and the quarantine, and
 has a **Run** button (local use only) that starts `run_pipeline.py` and shows its log live.
+
+## Continuous integration
+
+On every push and pull request, GitHub Actions (`.github/workflows/ci.yml`) runs on a fresh
+Ubuntu machine with Python 3.11:
+1. `pytest -v`;
+2. the whole pipeline, without network, on small real samples of the four sources
+   (`tests/fixtures/raw/`, described in `tests/fixtures/README.md`);
+3. the same pipeline command a second time.
+
+The run log is kept as an artifact of each CI run.
