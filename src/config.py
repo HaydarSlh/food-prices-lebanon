@@ -68,3 +68,6 @@ FX_CROSSCHECK_MARKET = "Beirut"   # WFP publishes its own unofficial rate for Be
 FX_CROSSCHECK_MAX_GAP = 0.10      # warn if RTP and WFP's rate differ by more than 10%
 INFLATION_CROSSCHECK_MAX_PP = 0.5  # warn if IMF and World Bank yearly inflation differ by more
                                    # than 0.5 percentage points (both are CAS's index: should match)
+
+# --- warehouse (section 7) ------------------------------------------------------------------
+PUBLISH_MIN_RATIO = 0.95  # stop before replacing if the new fact_price has < 95% of the old rows

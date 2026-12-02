@@ -55,6 +55,14 @@ repeats the one decision that must appear in the report and slides.
   2.83% over 76 months (warn above 10%); IMF yearly-average inflation vs World Bank, 2013 to 2025,
   identical to 0.00 points (warn above 0.5). Warnings checked with broken inputs.
 - 2 Dec: git: one branch per step, PR to `main` (HaydarSlh/food-prices-lebanon).
+- 2 Dec: PR #1 (step 2) merged. Section 4.1: the three checks on the food index vs food CPI gap.
+- 2 Dec: **warehouse** (step 3, branch `warehouse-star-schema`): star schema, `mart_food_index`,
+  idempotent publish, T4 and T5 (section 7, "Implementation"). Run 2026-12-01 into a scratch
+  database: dim_date 176, dim_market 27, dim_commodity 29, fact_price 34,134, mart_food_index 828
+  rows; all 8 test results pass; publishing twice gives identical counts and checksums. Checked
+  to stop with the stored tables unchanged: T4 (duplicate key), T5 (orphan key), size guard
+  (half the rows), schema check (extra column), and a database error injected inside the
+  transaction (rolled back). The real warehouse file is written by `run_pipeline.py` (step 4).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -70,7 +78,8 @@ repeats the one decision that must appear in the report and slides.
       WARNING, else stop. In `imf_cpi.extract`; tested offline with a failing session.
 2. ~~Joins, business rules BR1 to BR4, chained food index, cross-checks~~ (done, branch
    `business-rules-and-food-index`, PR #1 to `main`), including D13 (option D).
-3. Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5 (section 7).
+3. ~~Warehouse: star schema, `mart_food_index`, idempotent publish, T4 and T5~~ (done, branch
+   `warehouse-star-schema`). **Open:** chart 3 needs one value per month across markets (section 9).
 4. `run_pipeline.py` with `run_log` (section 8). Unit tests U1 to U4 (section 10).
 5. Dash app: Answer tab and Pipeline tab with the Run button (section 9).
 6. CI with fixtures (section 11). README. Fresh-clone test.
@@ -375,6 +384,19 @@ Grain of the fact table: **one retail price per market, commodity and month.**
 - **Publish replaces, never appends**, inside one transaction; a failure leaves the previous tables.
 - Guard: if the new fact table has fewer than 95% of the previous run's rows, stop before replacing.
 - Re-run proof for the report: run twice, compare each table's `count(*)` and checksum.
+
+**Implementation (2 Dec, branch `warehouse-star-schema`):** `src/load/star.py` builds the tables
+(schema written once in `star.TABLE_COLUMNS`; keys numbered in the order of WFP's numeric ids);
+`src/load/warehouse.py` publishes:
+0. schema check: each table has exactly the columns of `TABLE_COLUMNS`;
+1. the new tables are registered in DuckDB as `new_<table>` (queryable, not stored);
+2. T4 and T5 run in SQL on the new tables (`checks.t4_fact_key_unique`, `t5_fact_keys_in_dims`);
+3. size guard (`config.PUBLISH_MIN_RATIO` = 0.95); 4. new markets or commodities logged;
+5. `CREATE OR REPLACE` of the five tables inside one transaction; any error → `ROLLBACK`.
+`record_quality` stores `dq_test_results` and `quarantine` (explicit DDL) per run date: delete this
+run date's rows, insert (history kept, re-runs not duplicated). `table_checksums`: `count(*)` and
+`sum(hash(row))` per table. `dim_date` covers 2012-01 to the latest price month (176 months);
+`official_rate` is NULL for 2026 (no World Bank value yet).
 
 ---
 

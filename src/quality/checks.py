@@ -2,7 +2,7 @@
 (an empty table means the test passed). What to do about them, stop the run or
 quarantine the rows, is decided by the runner (runner.py), from the test's severity.
 
-T1 to T3 run on the staged tables; T4 and T5 run on the warehouse tables (section 7).
+T1 to T3 run on the staged tables (pandas); T4 and T5 run on the warehouse tables (SQL, section 7).
 """
 import pandas as pd
 
@@ -52,3 +52,36 @@ def t3_one_std_unit(prices: pd.DataFrame) -> pd.DataFrame:
     """
     n_units = prices.groupby("commodity")["std_unit"].nunique(dropna=False)
     return n_units[n_units != 1].rename("n_std_units").reset_index()
+
+
+# --- T4 and T5: on the warehouse tables, in SQL (Week 6) ------------------------------------
+# `con` is a DuckDB connection; the table names point at the NEW tables, checked before publish.
+
+def t4_fact_key_unique(con, fact: str = "fact_price") -> pd.DataFrame:
+    """T4: (market, commodity, month) is unique in fact_price: the grain of the fact table.
+    Returns each key that appears more than once, with how many rows it has."""
+    return con.execute(f"""
+        SELECT market_key, commodity_key, date_key, count(*) AS n_rows
+        FROM {fact}
+        GROUP BY market_key, commodity_key, date_key
+        HAVING count(*) > 1
+    """).df()
+
+
+def t5_fact_keys_in_dims(con, fact: str = "fact_price", dim_market: str = "dim_market",
+                         dim_commodity: str = "dim_commodity", dim_date: str = "dim_date") -> pd.DataFrame:
+    """T5: every key in fact_price exists in its dimension (no orphan rows; a NULL key fails too).
+    Three anti-joins, one per dimension; returns the failing fact keys with a reason."""
+    return con.execute(f"""
+        SELECT f.date_key, f.market_key, f.commodity_key, 'market_key not in dim_market' AS reason
+        FROM {fact} f LEFT JOIN {dim_market} d ON f.market_key = d.market_key
+        WHERE d.market_key IS NULL
+        UNION ALL
+        SELECT f.date_key, f.market_key, f.commodity_key, 'commodity_key not in dim_commodity'
+        FROM {fact} f LEFT JOIN {dim_commodity} d ON f.commodity_key = d.commodity_key
+        WHERE d.commodity_key IS NULL
+        UNION ALL
+        SELECT f.date_key, f.market_key, f.commodity_key, 'date_key not in dim_date'
+        FROM {fact} f LEFT JOIN {dim_date} d ON f.date_key = d.date_key
+        WHERE d.date_key IS NULL
+    """).df()
