@@ -31,7 +31,7 @@ from src.load.star import TABLE_COLUMNS
 DB ="data/warehouse/food_prices.duckdb"
 OUT = Path("docs/report/figures")
 RUN_IDS = [a for a in sys.argv[1:] if not a.startswith("--")]   # the CI run id, if one is given
-CI_RUN = RUN_IDS[0] if RUN_IDS else "46980690262"                # main, after PR #5 was merged
+CI_RUN = RUN_IDS[0] if RUN_IDS else "47663241181"                # PR #6, with the quarantine check
 
 BLUE, INK, INK_2, GRID, AXIS = "#257de0", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 

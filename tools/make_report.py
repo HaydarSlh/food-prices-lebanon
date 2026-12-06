@@ -340,7 +340,7 @@ para("**CI (bonus extension).** On every push and pull request, GitHub Actions i
      "sample, `tests/fixtures/raw_bad`, adds 3 made-up WFP rows (a price of 0, the unknown unit "
      "`2 BOXES`, a date in 2031). The run must succeed with 201 = 130 loaded + 3 quarantined + 68 out of "
      "scope + 0 copies, and `check_quarantine.py` checks the 3 rows and their reasons in `quarantine`.")
-figure("ci_run.png", "A green CI run on main.", 10.5)
+figure("ci_run.png", "A green CI run, including the bad-rows sample and its quarantine check.", 10.5)
 figure("dash_tests.png", "The data-test results of the run, from the dashboard's Pipeline tab.", 14.5)
 
 # ---------------------------------------------------------------- 9
