@@ -183,8 +183,8 @@ bullets([
     "PDFs to 2013. It cannot give a monthly CPI from 2019. The IMF republishes the same CAS index every "
     "month through a free API, so I switched to it: the numbers are still CAS's own.",
 ])
-placeholder("[Haidar: add one line on the instructor's answer about the IMF API, e.g. \"Approved by "
-            "Dr. Audi by email on ... December 2026.\"]")
+para("The IMF API replaces a source of the approved proposal, so I submit this change for the "
+     "instructor's approval with this report (decision D1b in `docs/PLAN.md`).")
 figure("coverage.png", "Food commodities priced by WFP each month (all markets). The basket of January 2019 "
        "cannot be followed to 2026.")
 
@@ -243,7 +243,7 @@ para("**Data tests.** Exactly five tests, each with a Week 5 severity; the runne
      "`dq_test_results`, and quarantined rows go to `quarantine` with the reason.")
 table(["Test", "Checks", "Severity", "Run 2026-12-01"], [
     ["T1", "parsed rows = the file's record count, never 0 (each of the 4 sources)", "Stop", "pass (4 of 4)"],
-    ["T2", "usable price: present and > 0, unit known, month in range", "Quarantine", "pass, 0 rows"],
+    ["T2", "usable price: present and > 0, unit known, month in range", "Quarantine", "pass, 0 rows (CI: 3 of 3 bad rows)"],
     ["T3", "each commodity has exactly one standard unit", "Stop", "pass"],
     ["T4", "(market, commodity, month) unique in fact_price", "Stop", "pass"],
     ["T5", "every key of fact_price exists in its dimension", "Stop", "pass"],
@@ -274,10 +274,12 @@ para("Surrogate keys are numbered in the order of WFP's own ids, so a re-run giv
      "**Publishing replaces, never appends**: the new tables are first checked (schema, T4, T5, and a "
      "size guard that stops if the fact table shrinks below 95% of the stored one), then all six are "
      "replaced inside one transaction. Any error rolls back and leaves yesterday's tables in place.")
+figure("star_schema.png", "The star schema: `fact_price` and its three dimensions, and the two marts the "
+       "dashboard reads. Columns as in `src/load/star.py`; row counts of run 2026-12-01.")
 
 # ---------------------------------------------------------------- 7
 heading("7. Results")
-para("The dashboard has two tabs. The **Answer** tab (Figures 4 to 7) has a governorate filter (tiles, "
+para("The dashboard has two tabs. The **Answer** tab (Figures 5 to 8) has a governorate filter (tiles, "
      "charts 1 and 2) and a commodity filter (chart 3); every chart has a table view with the same "
      "numbers, one y-axis starting at 0 and colours checked for colour-blind readers.")
 figure("dash_tiles.png", "KPI tiles, National, August 2026.", 14.5)
@@ -291,8 +293,8 @@ bullets([
     "while the food index still rises 5 to 9% a year.",
     "**In dollars, WFP's food prices fell to about half in 2020** (prices lagged the collapsing pound) "
     "and are now back near their January 2019 level (food index ÷ dollar index = 1.07).",
-    "**Governorates differ** (Figure 6): from ×51.4 in Akkar to ×73.0 in Beirut.",
-    "**Official-rate dollar prices were meaningless during the crisis** (Figure 7): in December 2022 a kg "
+    "**Governorates differ** (Figure 7): from ×51.4 in Akkar to ×73.0 in Beirut.",
+    "**Official-rate dollar prices were meaningless during the crisis** (Figure 8): in December 2022 a kg "
     "of bread cost US$0.51 at the market rate but US$14.61 at the official rate. The two lines meet "
     "in 2024, when the official rate caught up.",
 ])
@@ -333,7 +335,11 @@ para("**Unit tests** (pytest, no network): U1 `parse_csv` keeps every real row; 
      "guard against.")
 para("**CI (bonus extension).** On every push and pull request, GitHub Actions installs the requirements "
      "on a fresh Ubuntu machine with Python 3.11, runs the unit tests, then runs the whole pipeline twice "
-     "on small real samples of the four sources committed in `tests/fixtures/raw` (Figure 8).")
+     "on small real samples of the four sources committed in `tests/fixtures/raw` (Figure 9). "
+     "**Because T2 quarantined 0 rows in the real run, CI also shows the quarantine path:** a second "
+     "sample, `tests/fixtures/raw_bad`, adds 3 made-up WFP rows (a price of 0, the unknown unit "
+     "`2 BOXES`, a date in 2031). The run must succeed with 201 = 130 loaded + 3 quarantined + 68 out of "
+     "scope + 0 copies, and `check_quarantine.py` checks the 3 rows and their reasons in `quarantine`.")
 figure("ci_run.png", "A green CI run on main.", 10.5)
 figure("dash_tests.png", "The data-test results of the run, from the dashboard's Pipeline tab.", 14.5)
 
@@ -354,14 +360,36 @@ bullets([
 
 # ---------------------------------------------------------------- 10
 heading("10. AI disclosure")
-placeholder("[Haidar: check and rewrite this paragraph in your own words before submitting.]")
-para("I used Claude Code (Anthropic), an AI coding assistant, throughout the project. It wrote most of "
-     "the code and the first drafts of the documentation, this report and the slides, following a plan "
-     "that I settled with it decision by decision (`docs/PLAN.md`). It proposed options with their "
-     "trade-offs and I chose among them, for example the chained index, the switch from CAS to the IMF "
-     "API and the dashboard filters. I ran the pipeline, checked the results against the source files, "
-     "reviewed the code and can explain every line of it. All numbers come from the pipeline's own "
-     "outputs.")
+para("I made the implementation plan step by step (`docs/PLAN.md`: the question, the sources, every "
+     "design decision, the tests and the order of the steps). I then used an AI agent, Claude Code "
+     "(Anthropic), to write the code and implement each step of that plan, and I understand the code "
+     "line by line. Where I used it:")
+bullets([
+    "**Code**: every layer (extraction, staging, data tests, joins and rules, star schema, publishing, "
+    "dashboard, CI), one plan step at a time. Each step was on its own branch and pull request, which I "
+    "reviewed and merged.",
+    "**Profiling and options**: it profiled the raw files and, when a decision was needed, proposed "
+    "options with their trade-offs; I chose.",
+    "**Drafts**: the first drafts of the documentation, this report and the slides, generated by "
+    "scripts in `tools/` from the pipeline's own outputs.",
+])
+para("What I changed or decided in its output, for example:")
+bullets([
+    "**Chart 3's official-rate line was per pack.** WFP's `usdprice` is per pack (e.g. per 900 g), so it "
+    "could not be compared with my price per kg. I asked for a second column, `usd_official_per_unit`, "
+    "and kept WFP's own value unchanged for traceability (BR2).",
+    "**One food index per governorate, not per commodity.** The first design had an index for each "
+    "commodity and for all food, in each governorate; 180 of its 270 series were empty, because 19 of 29 commodities have no January "
+    "2019 price. Of the options it proposed I chose to keep only the All-food index (decision D13).",
+    "**Simpler code.** I had the IMF fallback simplified, and `openpyxl` and `beautifulsoup4` removed "
+    "once the CAS workbook was dropped.",
+    "**Chart 3** was approved only with the median over markets (not the mean), the number of markets "
+    "in the hover text and a marked line at June 2023, when WFP changed its markets.",
+    "**Review.** I had the finished project reviewed by a second AI agent and had its findings fixed: a "
+    "tile that showed \"‑0.0%\" (minus zero), the missing star-schema diagram (Figure 4) and a quarantine path that "
+    "no run had shown (the `raw_bad` sample in CI).",
+])
+para("All numbers in this report come from the pipeline's own outputs.")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 doc.save(OUT)

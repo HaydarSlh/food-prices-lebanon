@@ -150,6 +150,13 @@ def update_answer(scope, _refresh):
     )
 
 
+def signed_pct(value: float) -> str:
+    """A change in % with its sign and one decimal: "+1.2%", "-3.5%". A change that rounds to
+    zero is written "0.0%" (not "-0.0%", which is what Python prints for -0.02)."""
+    rounded = round(value, 1)
+    return "0.0%" if rounded == 0 else f"{rounded:+.1f}%"
+
+
 def kpi_tiles(scope: str) -> list:
     """Tile 1: the food index as "×N since January 2019", with the dollar and CPI under it.
     Tile 2: the change in the latest month, with the month before for comparison."""
@@ -165,8 +172,8 @@ def kpi_tiles(scope: str) -> list:
              f"Consumer prices (CPI): ×{latest['cpi_multiple']:,.1f}"]),
         figures.kpi_tile(
             f"Food prices, {scope}, change in one month",
-            f"{latest['change_pct']:+.1f}%", f"{latest['month']:%B} vs {latest['previous_month']:%B %Y}",
-            [f"Month before: {before['change_pct']:+.1f}% "
+            signed_pct(latest["change_pct"]), f"{latest['month']:%B} vs {latest['previous_month']:%B %Y}",
+            [f"Month before: {signed_pct(before['change_pct'])} "
              f"({before['month']:%B} vs {before['previous_month']:%B %Y})"]),
     ]
 

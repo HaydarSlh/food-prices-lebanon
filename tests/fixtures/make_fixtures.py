@@ -9,6 +9,10 @@ tests/fixtures/raw/<source>/<run date>/ with the same file names, so that
 - WFP and RTP: only the lines we choose are kept, copied byte for byte (a real sample, not
   re-written by pandas). The header line is always kept.
 - World Bank pages and IMF answers: small already, copied whole.
+
+It also writes tests/fixtures/raw_bad/: the same sample plus 3 WFP rows that I made up on
+purpose (not real data), each broken in one way. Data test T2 must quarantine all 3, and the
+run must still succeed with the other rows (CI checks this with check_quarantine.py).
 """
 import csv
 import shutil
@@ -24,6 +28,20 @@ FOOD = {"Eggs", "Oil (sunflower)", "Cabbage"}        # priced in January 2019 (b
 NON_FOOD = {"Exchange rate (unofficial)",            # kept aside for the Beirut cross-check
             "Fuel (diesel)"}                         # out of scope: tests the row accounting
 RTP_MARKETS = MARKETS | {"Market Average"}           # "Market Average" is out of scope in staging
+
+# The bad-rows sample. Each made-up row is a copy of a real Akkar cabbage line with ONE thing
+# broken. Their months are not in the good sample (Akkar cabbage has no September 2020 there),
+# so no row can be mistaken for a copy of a real one.
+BAD_DIR = Path("tests/fixtures/raw_bad")
+WFP_FILE = "wfp/2026-12-01/wfp_food_prices_lbn.csv"
+BAD_ROWS = [
+    # price 0               -> T2 reason "price not > 0"
+    "2020-09-15,Akkar,Akkar,Akkar,1684,34.53,36.08,vegetables and fruits,Cabbage,181,KG,actual,Retail,LBP,0,0.0\n",
+    # unit "2 BOXES"        -> T2 reason "unit not in config/units.csv"
+    "2021-01-15,Akkar,Akkar,Akkar,1684,34.53,36.08,vegetables and fruits,Cabbage,181,2 BOXES,actual,Retail,LBP,3000,1.99\n",
+    # a date in 2031        -> T2 reason "month after the run month"
+    "2031-01-15,Akkar,Akkar,Akkar,1684,34.53,36.08,vegetables and fruits,Cabbage,181,KG,actual,Retail,LBP,3000,1.99\n",
+]
 
 
 def keep_lines(source: Path, target: Path, keep) -> int:
@@ -62,6 +80,18 @@ def main() -> None:
         for path in sorted((SOURCE_DIR / source / RUN_DATE).iterdir()):
             shutil.copyfile(path, target / path.name)
             print(f"{source:9} copied {path.name}")
+
+    make_bad_sample()
+
+
+def make_bad_sample() -> None:
+    """raw_bad/ = a copy of raw/ with the 3 made-up rows added at the end of the WFP file."""
+    if BAD_DIR.exists():
+        shutil.rmtree(BAD_DIR)                     # start clean, so an old file never stays
+    shutil.copytree(FIXTURE_DIR, BAD_DIR)
+    with open(BAD_DIR / WFP_FILE, "a", encoding="utf-8", newline="") as f:
+        f.writelines(BAD_ROWS)
+    print(f"raw_bad   {len(BAD_ROWS)} bad WFP rows added")
 
 
 if __name__ == "__main__":

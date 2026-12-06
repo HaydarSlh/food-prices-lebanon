@@ -121,13 +121,29 @@ repeats the one decision that must appear in the report and slides.
   `tools/export_pdf.ps1` (Word and PowerPoint export the PDFs); libraries in
   `tools/requirements.txt` (not the pipeline's). Dashboard screenshots in `docs/report/figures/`.
   From now on the .docx and .pptx are edited by hand; the scripts made the first drafts.
-  **Still to do (Haidar):** the red placeholders in the report (IMF approval; AI disclosure in his
-  own words); read both; rehearse twice with the live run; tag `v1.0`; upload the PDFs.
+  **Still to do (Haidar):** read both; rehearse twice with the live run; tag `v1.0`; upload the PDFs.
   **Fresh-clone test** (clone from GitHub into an empty folder, new venv, `pip install -r
   requirements.txt`, `.env` from `.env.example`): `pytest` 4 passed; fixture run success; full run
   with extraction, run date 2026-12-01, 38 s, success, and the six tables have **the same counts and
   checksums as the main warehouse**; the dashboard starts and shows the same numbers, no browser
   console error.
+- 6 Dec: **review fixes** (same branch, from a second reviewer's list):
+  - Quarantine shown in CI: `tests/fixtures/raw_bad/` = the fixtures plus 3 made-up WFP rows (price
+    0, unit `2 BOXES`, a 2031 date; made by `make_fixtures.py`, documented as not real in
+    `tests/fixtures/README.md`). New CI steps: the pipeline on `raw_bad`, then
+    `tests/fixtures/check_quarantine.py` (not collected by pytest, so still 4 unit tests). Local run:
+    success, 201 = 130 + 3 + 68 + 0, the 3 reasons in `quarantine`.
+  - Star schema diagram `docs/report/figures/star_schema.png` (`tools/make_figures.py
+    --star-only`, columns from `TABLE_COLUMNS`): report section 6 (Figure 4), a new slide, README.
+  - Tile 2 showed "-0.0%": `signed_pct()` in `dashboard/app.py` writes "0.0%"; tiles screenshot
+    re-taken.
+  - Architecture slide split in two larger halves; slides re-timed (14 slides; architecture, star
+    schema and quality from 1:30 to 4:00, the rest unchanged); `docs/rehearsal.md` updated, with
+    the extra oral questions (chained_index, stop_on vs quarantine, Run button, IMF = World Bank).
+  - Report: red placeholders removed. Section 2 says the IMF change is submitted for approval with
+    the report (Haidar: write the instructor's answer if one comes). Section 10, AI disclosure,
+    rewritten in Haidar's words with where the agent was used and what he changed. 7 pages, 10
+    figures. README: a dashboard screenshot.
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -149,7 +165,7 @@ repeats the one decision that must appear in the report and slides.
 5. ~~Dash app: Answer tab and Pipeline tab with the Run button (section 9)~~ (done, branch
    `dashboard-answer-and-pipeline-tabs`).
 6. ~~CI with fixtures (section 11). README. Fresh-clone test.~~ (done, branch `ci-fixtures-and-fresh-clone`)
-7. Report, slides, rehearsal (section 12): drafts done (branch `report-slides-and-rehearsal`); Haidar's review, rehearsal, `v1.0` and upload remain.
+7. Report, slides, rehearsal (section 12): drafts and review fixes done (branch `report-slides-and-rehearsal`); Haidar's read-through, rehearsal, `v1.0` and upload remain.
 
 **Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to
 `main` per step; only the deadline holds)

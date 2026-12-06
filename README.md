@@ -10,6 +10,11 @@ market exchange-rate index?
 
 > The pipeline, the dashboard and CI work. Report: `docs/report/report.pdf`; slides: `docs/slides/slides.pdf`.
 
+![Dashboard, Answer tab: food price index, CPI and exchange-rate index since January 2019](docs/report/figures/dash_chart1_indices.png)
+
+*The dashboard's Answer tab, National, August 2026: food prices ×63.2 since January 2019, the
+dollar ×59.1, consumer prices ×82.2.*
+
 ## Sources
 
 | Source | Type | Licence |
@@ -45,6 +50,12 @@ charts 1 and 2) and the commodity filter (chart 3); every chart has a "Table vie
 **Pipeline** tab shows the last runs, the row accounting, the data tests and the quarantine, and
 has a **Run** button (local use only) that starts `run_pipeline.py` and shows its log live.
 
+## The warehouse (star schema)
+
+One DuckDB file. Grain of `fact_price`: **one retail price per market, commodity and month**.
+
+![Star schema: fact_price with dim_date, dim_market and dim_commodity, and the two marts](docs/report/figures/star_schema.png)
+
 ## Continuous integration
 
 On every push and pull request, GitHub Actions (`.github/workflows/ci.yml`) runs on a fresh
@@ -52,6 +63,10 @@ Ubuntu machine with Python 3.11:
 1. `pytest -v`;
 2. the whole pipeline, without network, on small real samples of the four sources
    (`tests/fixtures/raw/`, described in `tests/fixtures/README.md`);
-3. the same pipeline command a second time.
+3. the same pipeline command a second time;
+4. the pipeline on `tests/fixtures/raw_bad/`, the same sample plus 3 made-up bad WFP rows (price 0,
+   an unknown unit, a 2031 date), then `tests/fixtures/check_quarantine.py`: all 3 rows must be
+   quarantined by data test T2 with their reasons, and the run must still succeed
+   (201 = 130 loaded + 3 quarantined + 68 out of scope + 0 copies).
 
 The run log is kept as an artifact of each CI run.

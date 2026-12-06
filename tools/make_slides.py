@@ -4,12 +4,15 @@ Run from the project root, after tools/make_figures.py:
     pip install -r tools/requirements.txt
     python tools/make_slides.py            # writes docs/slides/slides.pptx
 
-The 10-minute talk of the plan: question and sources (2 min), architecture (2), live run (2),
-Answer tab (2), one data problem and its fix (2). Each slide has speaker notes with its timing.
+The 10-minute talk of the plan: question and sources (1.5 min), architecture, star schema and
+quality (2.5), live run (2), Answer tab (2), data problems and their fixes (2). Each slide has
+speaker notes with its timing. The architecture diagram is cut in two halves (one slide each) so
+it can be read on a projector.
 Like the report, the .pptx is the file to edit after this first draft.
 """
 from pathlib import Path
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
@@ -63,6 +66,12 @@ def picture(slide, name, left, top, width=None, height=None):
     return slide.shapes.add_picture(str(FIG / name), Inches(left), Inches(top), **kwargs)
 
 
+def crop_figure(name: str, box: tuple, new_name: str) -> str:
+    """Save a part of a figure (box = left, top, right, bottom in pixels) as a new file."""
+    Image.open(FIG / name).crop(box).save(FIG / new_name)
+    return new_name
+
+
 def big_number(slide, left, top, value, label, color=INK):
     """A large figure with a small label under it."""
     text_box(slide, left, top, 3.6, 1.0, [value], size=48, color=color, bold_first=True)
@@ -77,9 +86,9 @@ text_box(s, 0.6, 1.3, 12, 0.6, ["A data pipeline: four open sources → DuckDB w
 text_box(s, 0.6, 5.6, 12, 1.2, ["Haidar Saleh (202205435) · DSC 620 Data Engineering · December 2026",
                                 "github.com/HaydarSlh/food-prices-lebanon"], 16, INK_2)
 
-# ---------------------------------------------------------------- 2 question (1 min)
+# ---------------------------------------------------------------- 2 question (45 s)
 s = new_slide("The question",
-              "[0:00 to 1:00] Read the question. Who uses it: a WFP or NGO analyst setting a cash "
+              "[0:00 to 0:45] Read the question. Who uses it: a WFP or NGO analyst setting a cash "
               "transfer value; they need to know how much more food costs than in 2019, where, and "
               "whether it still follows the dollar. Descriptive: three indices side by side, no causes.")
 text_box(s, 0.6, 1.5, 12, 1.6, ["Since January 2019, how has a monthly food price index (January 2019 = 100) "
@@ -90,9 +99,9 @@ text_box(s, 0.6, 3.6, 12, 2.6, [
     "- They need: how much more the same food costs, where it costs most, does it still follow the dollar",
     "- Descriptive: three indices side by side, no claim that one causes another"], 20)
 
-# ---------------------------------------------------------------- 3 sources (1 min)
+# ---------------------------------------------------------------- 3 sources (45 s)
 s = new_slide("Four open sources, and one that failed",
-              "[1:00 to 2:00] The four sources. Then the data problem found in profiling: CAS, the planned "
+              "[0:45 to 1:30] The four sources. Then the data problem found in profiling: CAS, the planned "
               "CPI source, publishes only its latest month. The IMF republishes CAS's own index monthly "
               "through a free API, so the numbers are still CAS's. Also mention line 2: the WFP file has no "
               "tag row, so line 2 is a real price (unit test U1).")
@@ -107,21 +116,43 @@ text_box(s, 8.2, 1.5, 4.6, 4.8, [
     "- WFP line 2 is a real price, not a tag row",
     "- WFP's dollar prices use the official peg"], 17, bold_first=True)
 
-# ---------------------------------------------------------------- 4 architecture (1 min)
-s = new_slide("Architecture: one command per run date",
-              "[2:00 to 3:00] Walk the diagram left to right. Extract saves raw files untouched with a "
-              "manifest; HDX files are reused when unchanged. Staging in Week 5's six steps, tests T1 to T3. "
-              "Joins J1, J2 with many_to_one checks, rules BR1 to BR5. Publish: T4, T5, size guard, one "
-              "transaction. The run date decides what is processed, never the clock.",
-              "python run_pipeline.py --run-date 2026-12-01 [--skip-extract]")
-picture(s, "architecture.png", 0.6, 1.8, width=12.1)
+# ---------------------------------------------------------------- 4 architecture, left half (45 s)
+# architecture.png is 2320 x 660 px: the first four boxes end near x = 1310, the boxes end near y = 440
+# (below them is the bar of the one command, written in the subtitle instead)
+s = new_slide("Architecture (1/2): extract, stage and test, rules",
+              "[1:30 to 2:15] Walk the diagram left to right. One command per run date: the run date "
+              "decides what is processed, never the clock. Extract saves raw files untouched with a "
+              "manifest (URL, size, SHA-256); HDX files are reused when unchanged. Staging in Week 5's six "
+              "steps per source, tests T1 to T3 (T2 quarantines bad rows). Joins J1, J2 with many_to_one "
+              "checks, rules BR1 to BR5.",
+              "python run_pipeline.py --run-date 2026-12-01 [--skip-extract]: every step, one log, one run_log row")
+picture(s, crop_figure("architecture.png", (0, 0, 1312, 444), "architecture_1.png"), 0.6, 2.0, width=12.1)
 
-# ---------------------------------------------------------------- 5 quality (1 min)
+# ---------------------------------------------------------------- 5 architecture, right half (45 s)
+s = new_slide("Architecture (2/2): publish → warehouse → dashboard",
+              "[2:15 to 3:00] Publish: T4 and T5 on the new tables, a size guard (the fact table may not "
+              "shrink below 95%), then all tables replaced in one transaction: any error rolls back and "
+              "yesterday's tables stay. The dashboard only reads (read-only connections); its Run button "
+              "starts the same command as the terminal.",
+              "The dashboard's Run button starts the same command")
+picture(s, crop_figure("architecture.png", (1330, 0, 2320, 444), "architecture_2.png"), 1.4, 1.8, width=10.5)
+
+# ---------------------------------------------------------------- 6 star schema (30 s)
+s = new_slide("Star schema: one price per market, commodity and month",
+              "[3:00 to 3:30] The grain of fact_price: one retail price per market, commodity and month. "
+              "Three dimensions with surrogate keys numbered in WFP's id order, so a re-run gives the same "
+              "keys; date_key is YYYYMM. T4 checks the grain (the three keys are unique), T5 that every key "
+              "is in its dimension. The two marts are pre-computed for the dashboard: the chained food "
+              "index (BR4) and median dollar prices (BR5).")
+picture(s, "star_schema.png", 0.9, 1.35, height=5.85)
+
+# ---------------------------------------------------------------- 7 quality (30 s)
 s = new_slide("Quality is part of every run",
-              "[3:00 to 4:00] Five data tests with Week 5 severities: Stop or Quarantine. Every raw row is "
+              "[3:30 to 4:00] Five data tests with Week 5 severities: Stop or Quarantine. Every raw row is "
               "accounted for: 40,702 = 34,134 loaded + 0 quarantined + 6,568 out of scope + 0 copies. "
               "Re-run proof: four runs, identical counts and checksums. CI runs the tests and the pipeline "
-              "on real samples at every push.")
+              "on real samples at every push, and once on a sample with 3 made-up bad rows (price 0, unknown unit, "
+              "a 2031 date): all 3 must be quarantined while the run succeeds.")
 text_box(s, 0.6, 1.4, 5.6, 5.2, [
     "- T1 record counts (Stop)",
     "- T2 usable price (Quarantine)",
@@ -129,11 +160,12 @@ text_box(s, 0.6, 1.4, 5.6, 5.2, [
     "- T4 fact key unique (Stop)",
     "- T5 keys in dimensions (Stop)",
     "- Re-run proof: 4 runs, identical counts and checksums",
-    "- CI on every push: 4 unit tests + the pipeline on real samples, twice"], 18)
+    "- CI on every push: 4 unit tests + the pipeline on real samples, twice",
+    "- CI: 3 made-up bad rows → all 3 quarantined, run succeeds"], 18)
 picture(s, "dash_row_accounting.png", 6.4, 1.5, width=6.4)
 picture(s, "ci_run.png", 7.6, 4.3, height=2.8)
 
-# ---------------------------------------------------------------- 6 live demo (2 min)
+# ---------------------------------------------------------------- 8 live demo (2 min)
 s = new_slide("Live run",
               "[4:00 to 6:00] Switch to the browser (dashboard already open, see docs/rehearsal.md). "
               "Pipeline tab: run date yesterday, 'use saved raw files' ticked, press Run. The log streams; "
@@ -150,7 +182,7 @@ text_box(s, 8.0, 1.9, 4.8, 4.5, [
     "- 8 test results pass",
     "Fallback: python run_pipeline.py --skip-extract"], 18, bold_first=True)
 
-# ---------------------------------------------------------------- 7 answer (1 min)
+# ---------------------------------------------------------------- 9 answer (1 min)
 s = new_slide("Answer: food prices ×63 since January 2019",
               "[6:00 to 7:00] Answer tab, National. Food ×63.2, the dollar ×59.1, the CPI ×82.2. The dollar "
               "moved first (2020 to 2023); food followed with a lag. Since mid-2023 the dollar is flat and "
@@ -161,7 +193,7 @@ big_number(s, 0.6, 3.3, "×59.1", "market dollar (LBP per US$)")
 big_number(s, 0.6, 4.9, "×82.2", "consumer prices (CPI, all items)")
 picture(s, "dash_chart1_indices.png", 4.4, 1.6, width=8.6)
 
-# ---------------------------------------------------------------- 8 governorates (1 min)
+# ---------------------------------------------------------------- 10 governorates (1 min)
 s = new_slide("Where: from ×51 in Akkar to ×73 in Beirut",
               "[7:00 to 8:00] Change the governorate filter live: tiles, chart 1 and chart 2 follow. "
               "Akkar ×51.4 lowest, Beirut ×73.0 highest. In dollars, WFP's food prices fell to about half "
@@ -172,7 +204,7 @@ text_box(s, 8.8, 1.6, 4.1, 5, [
     "- In dollars, food fell to half in 2020 and is back to ×1.07",
     "- CAS's food CPI: ×328. The gap is between the sources: direct price ratios are ×49 to ×97"], 18)
 
-# ---------------------------------------------------------------- 9 problem 1: the peg (1 min)
+# ---------------------------------------------------------------- 11 problem 1: the peg (1 min)
 s = new_slide("Data problem 1: WFP's dollar prices use the official peg",
               "[8:00 to 9:00] price / usdprice is 1,505 every year to 2022: WFP converts at the official "
               "rate. In December 2022 a kg of bread cost US$0.51 at the market rate and US$14.61 at the "
@@ -184,7 +216,7 @@ text_box(s, 9.0, 1.6, 3.9, 5, [
     "- Bread, Dec 2022: US$0.51 at the market rate, US$14.61 at the official rate",
     "- Fix (BR2): dollar price at the market rate of the same market and month"], 18)
 
-# ---------------------------------------------------------------- 10 problem 2: chained index (1 min)
+# ---------------------------------------------------------------- 12 problem 2: chained index (1 min)
 s = new_slide("Data problem 2: the basket changes, so the index is chained",
               "[9:00 to 10:00] Only 10 commodities in January 2019; bread from March 2021; one series per "
               "governorate from June 2023. A fixed 2019 basket would be empty. Options: chained (chosen), "
@@ -202,7 +234,7 @@ text_box(s, 8.6, 4.4, 4.3, 2.4, [
     "price 10.00 → 10.49 → 11.54 → 11.31",
     "index 100 → 104.9 → 115.4 → 113.1"], 17, bold_first=True)
 
-# ---------------------------------------------------------------- 11 limitations
+# ---------------------------------------------------------------- 13 limitations
 s = new_slide("Limitations",
               "Only if time allows, or for questions.")
 text_box(s, 0.6, 1.5, 12, 5, [
@@ -212,7 +244,7 @@ text_box(s, 0.6, 1.5, 12, 5, [
     "- Errors at the source (e.g. tomato paste, April 2021) are flagged, not removed",
     "- The gap with CAS's food CPI is documented, not explained"], 20)
 
-# ---------------------------------------------------------------- 12 questions
+# ---------------------------------------------------------------- 14 questions
 s = new_slide("Questions", "Open the repository or the code if asked about a specific line.")
 text_box(s, 0.6, 2.2, 12, 2, ["github.com/HaydarSlh/food-prices-lebanon",
                               "python run_pipeline.py --run-date YYYY-MM-DD · python -m dashboard.app · pytest -v"],

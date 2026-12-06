@@ -1,3 +1,4 @@
 # The CI fixtures are real raw files: keep their bytes exactly as downloaded
 # (no line-ending conversion on Windows), so the record counts of test T1 stay the same.
 tests/fixtures/raw/** -text
+tests/fixtures/raw_bad/** -text
