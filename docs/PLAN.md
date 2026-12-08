@@ -149,7 +149,17 @@ repeats the one decision that must appear in the report and slides.
   (HDX's own `data_update_frequency`: WFP 30 days, RTP 14 days; World Bank yearly, IMF monthly
   values) and terms; section 3 names the raw, staging and warehouse layers; section 6 says why this
   grain; section 9 is "Limitations and next steps"; section 10 is "Contributions and AI disclosure".
-  8 pages. Haidar makes the repository public; then `v1.0` is tagged.
+  8 pages.
+- 8 Dec: PR #7 merged; CI green on `main` (commit `2168d94`). Repository made **public**. **`v1.0`
+  tagged** on `2168d94` and pushed (later commits, such as this status, are not graded).
+- 8 Dec: **demo rehearsal** as in `docs/rehearsal.md`: no lock file left; `pytest -v` 4 passed;
+  dashboard started; Pipeline tab, run date 2026-12-07 (yesterday), "use saved raw files" ticked,
+  **Run**: the log streamed live, the button was disabled during the run, success in 4 s; a new
+  `run_log` row (34,134 loaded, 0 quarantined, 6,568 out of scope, 0 copies); 8 tests pass; no
+  browser console error. Answer tab after the run: "Data as of ... 07 December 2026", the same
+  numbers (National ×63.2, dollar ×59.1, CPI ×82.2, tile 2 "0.0%"); governorate filter set to Beirut:
+  ×73.0. No lock file left after stopping the dashboard. (The warehouse now holds run 2026-12-07,
+  made from the same raw files as 2026-12-01: the numbers are the same.)
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -171,7 +181,9 @@ repeats the one decision that must appear in the report and slides.
 5. ~~Dash app: Answer tab and Pipeline tab with the Run button (section 9)~~ (done, branch
    `dashboard-answer-and-pipeline-tabs`).
 6. ~~CI with fixtures (section 11). README. Fresh-clone test.~~ (done, branch `ci-fixtures-and-fresh-clone`)
-7. Report, slides, rehearsal (section 12): drafts and review fixes done (branch `report-slides-and-rehearsal`); Haidar's read-through, rehearsal, `v1.0` and upload remain.
+7. ~~Report, slides, rehearsal (section 12)~~ (done, branches `report-slides-and-rehearsal` and
+   `report-requirements-gaps`; `v1.0` tagged 8 Dec). **Still to do (Haidar):** upload to Blackboard
+   (repository link, `report.pdf`, `slides.pdf`) before 9:00 AM; rehearse the talk once more.
 
 **Schedule from today** (not binding since 2 Dec: work goes step by step, one branch and one PR to
 `main` per step; only the deadline holds)
