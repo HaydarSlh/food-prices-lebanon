@@ -144,6 +144,12 @@ repeats the one decision that must appear in the report and slides.
     removed). Section 10, AI disclosure,
     rewritten in Haidar's words with where the agent was used and what he changed. 7 pages, 10
     figures. README: a dashboard screenshot.
+- 8 Dec: PR #6 merged. **Report checked against the course's required structure** (branch
+  `report-requirements-gaps`): section 2's table now has type and access, volume, update frequency
+  (HDX's own `data_update_frequency`: WFP 30 days, RTP 14 days; World Bank yearly, IMF monthly
+  values) and terms; section 3 names the raw, staging and warehouse layers; section 6 says why this
+  grain; section 9 is "Limitations and next steps"; section 10 is "Contributions and AI disclosure".
+  8 pages. Haidar makes the repository public; then `v1.0` is tagged.
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):

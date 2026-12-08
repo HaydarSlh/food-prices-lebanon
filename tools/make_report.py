@@ -153,16 +153,22 @@ para("The user is a WFP or NGO food-security analyst who sets the value of a cas
 
 # ---------------------------------------------------------------- 2
 heading("2. Sources and profiling findings")
-table(["Source", "Access", "What I take", "Licence"], [
+table(["Source", "Type and access", "Volume (run 2026-12-01)", "Update frequency", "Terms"], [
     ["WFP food prices, Lebanon (HDX)", "CSV file, found through the HDX catalogue API",
-     "40,702 monthly retail prices, 2012-08 to 2026-08, 27 markets, 8 governorates", "CC BY-IGO"],
+     "40,702 monthly retail prices, 2012-08 to 2026-08, 27 markets, 8 governorates",
+     "Monthly prices; HDX updates the file every 30 days", "CC BY-IGO"],
     ["World Bank Real Time Prices, Lebanon (HDX)", "CSV file, HDX catalogue API",
-     "Monthly market (unofficial) LBP per US$ rate, 27 markets, 2012-01 to 2026-08", "CC BY"],
+     "4,928 rows: monthly market (unofficial) LBP per US$ rate, 27 markets + \"Market Average\", "
+     "2012-01 to 2026-08", "Monthly rates; HDX updates the file every 14 days", "CC BY"],
     ["World Bank Indicators API", "REST API, paginated JSON",
-     "CPI level, inflation %, official rate; yearly, 2000 to 2025", "CC BY 4.0"],
+     "78 values: CPI level, inflation %, official rate; yearly, 2000 to 2025", "Yearly values", "CC BY 4.0"],
     ["IMF Consumer Price Index API", "REST API, SDMX 2.1 XML",
-     "Lebanon's monthly CPI from CAS, all items and food, 2012-01 to 2026-08", "Reuse with attribution"],
-], [4.2, 3.6, 6.4, 2.6])
+     "352 values: Lebanon's monthly CPI from CAS, all items and food, 2012-01 to 2026-08",
+     "Monthly values", "Reuse with attribution"],
+], [3.4, 3.0, 5.2, 3.0, 2.2])
+para("The update frequencies of the two HDX files are the ones HDX records for each dataset "
+     "(`data_update_frequency` in its catalogue). The pipeline is built to run once a day: an HDX file "
+     "that has not changed since the last successful run is not downloaded again (section 4).", SMALL, MUTED)
 para("Profiling each file before writing any cleaning code gave the rules of the pipeline:")
 bullets([
     "**Line 2 is data.** The WFP file has no `#` tag row: its second line is a real price (Akkar, "
@@ -189,6 +195,11 @@ figure("coverage.png", "Food commodities priced by WFP each month (all markets).
 # ---------------------------------------------------------------- 3
 heading("3. Architecture")
 figure("architecture.png", "Architecture: one command, `run_pipeline.py`, runs every step for one run date.")
+para("The pipeline has three layers. **Raw**: `data/raw/<source>/<run date>/`, the files exactly as "
+     "downloaded, never edited, so any run can be repeated from them. **Staging**: each source cleaned "
+     "and tested on its own (in memory, as pandas tables), then joined and the business rules applied. "
+     "**Warehouse**: the DuckDB file with the star schema, the two marts and the operations tables "
+     "(`run_log`, `dq_test_results`, `quarantine`); it is the only layer the dashboard reads.")
 para("Everything runs from one command for one **run date**: "
      "`python run_pipeline.py --run-date 2026-12-01`. The run date, not the clock, decides what is "
      "processed (yesterday by default). The tools are Python 3.12, pandas, DuckDB for the warehouse, Dash "
@@ -255,9 +266,16 @@ para("Logged checks, not tests: unmatched join rows; month-on-month jumps above 
 figure("dash_row_accounting.png", "Row accounting of the run, from the dashboard's Pipeline tab.", 14.5)
 
 # ---------------------------------------------------------------- 6
-heading("6. Star schema and grain")
+heading("6. Data model: star schema and grain")
 para("The warehouse is one DuckDB file. The grain of the fact table is **one retail price per market, "
      "commodity and month**.")
+para("**Why this grain.** It is the finest level at which WFP publishes a price, so no information is "
+     "lost, and every answer the dashboard needs is an aggregation of it: a governorate, the nation, or a "
+     "commodity's median over markets. The chained index (BR4) compares the same commodity in the same "
+     "market from one month to the next, which needs exactly this level. A coarser grain (for example "
+     "one row per governorate) would already have mixed markets and could not be chained. What belongs "
+     "to a market, a commodity or a month is stored once in its dimension instead of on every price, "
+     "and data test T4 checks the grain on every run.")
 table(["Table", "Key", "Rows", "Contents"], [
     ["fact_price", "date, market, commodity", "34,134", "LBP price, price per unit, real price, market rate, "
      "US$ at market and official rate, outlier flag, run date"],
@@ -342,7 +360,7 @@ figure("ci_run.png", "A green CI run, including the bad-rows sample and its quar
 figure("dash_tests.png", "The data-test results of the run, from the dashboard's Pipeline tab.", 14.5)
 
 # ---------------------------------------------------------------- 9
-heading("9. Limitations")
+heading("9. Limitations and next steps")
 bullets([
     "**Exchange rates are model estimates.** The World Bank's real-time rates are modelled, and identical "
     "in every market, so the per-market join adds no local information.",
@@ -355,10 +373,25 @@ bullets([
     "**The comparison with CAS is descriptive.** The gap between the two food series is documented, "
     "not explained.",
 ])
+para("Next steps for a team taking over the pipeline:")
+bullets([
+    "**Schedule it.** The pipeline already takes a run date and skips unchanged HDX files, so a daily "
+    "scheduled job (cron, or a scheduled GitHub Actions workflow) can run it with no change to the code.",
+    "**Weight the index.** Weight each commodity by its share in a reference food basket, so the index "
+    "is less sensitive to which commodities WFP happened to price.",
+    "**Explain the gap with CAS.** Compare with CAS's food sub-indices and weights, commodity by "
+    "commodity, to find where the two series separate.",
+    "**Review the outliers.** Send the rows flagged `is_outlier` to the data provider, and keep a "
+    "reviewed list of confirmed errors that the pipeline then quarantines.",
+    "**Alert on failures.** A failed run is recorded in `run_log` and exits with code 1; an e-mail or "
+    "chat message on that exit code would tell the team the same day.",
+])
 
 # ---------------------------------------------------------------- 10
-heading("10. AI disclosure")
-para("I made the implementation plan step by step (`docs/PLAN.md`: the question, the sources, every "
+heading("10. Contributions and AI disclosure")
+para("**Contributions.** I did this project alone, with no partner: the plan, the design decisions "
+     "and the review of every step are mine. The AI assistant's part is described below.")
+para("**AI disclosure.** I made the implementation plan step by step (`docs/PLAN.md`: the question, the sources, every "
      "design decision, the tests and the order of the steps). I then used an AI agent, Claude Code "
      "(Anthropic), to write the code and implement each step of that plan, and I understand the code "
      "line by line. Where I used it:")
