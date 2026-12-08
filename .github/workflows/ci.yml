@@ -1,6 +1,7 @@
 # CI (plan section 11, the bonus extension): on every push and pull request, on a fresh
 # Ubuntu machine, run the four unit tests, then the whole pipeline on the small real samples
 # in tests/fixtures/raw (no network), twice: the second run must succeed on the same data.
+# Last, one run on tests/fixtures/raw_bad shows that bad rows are quarantined, not fatal.
 name: CI
 
 on:
@@ -31,6 +32,14 @@ jobs:
 
       - name: Same command again (re-run)
         run: python run_pipeline.py --skip-extract --raw-dir tests/fixtures/raw --db ci.duckdb
+
+      # the quarantine path: 3 made-up bad WFP rows (tests/fixtures/raw_bad) must be
+      # quarantined by data test T2 while the run still succeeds with the other rows
+      - name: Pipeline on the bad-rows sample
+        run: python run_pipeline.py --skip-extract --raw-dir tests/fixtures/raw_bad --db ci_bad.duckdb
+
+      - name: Check the 3 bad rows were quarantined
+        run: python tests/fixtures/check_quarantine.py ci_bad.duckdb
 
       - name: Keep the run log
         if: always()            # also when a step failed: the log says why

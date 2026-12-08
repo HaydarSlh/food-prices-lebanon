@@ -1,0 +1,6 @@
+# Libraries for the scripts in tools/ (report, slides, figures), not for the pipeline.
+python-docx==1.2.0
+python-pptx==1.0.2
+matplotlib==3.8.3
+Pillow==12.2.0
+duckdb==1.1.3
