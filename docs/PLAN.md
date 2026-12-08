@@ -140,8 +140,8 @@ repeats the one decision that must appear in the report and slides.
   - Architecture slide split in two larger halves; slides re-timed (14 slides; architecture, star
     schema and quality from 1:30 to 4:00, the rest unchanged); `docs/rehearsal.md` updated, with
     the extra oral questions (chained_index, stop_on vs quarantine, Run button, IMF = World Bank).
-  - Report: red placeholders removed. Section 2 says the IMF change is submitted for approval with
-    the report (Haidar: write the instructor's answer if one comes). Section 10, AI disclosure,
+  - Report: red placeholders removed (8 Dec: Haidar had the IMF approval sentence in section 2
+    removed). Section 10, AI disclosure,
     rewritten in Haidar's words with where the agent was used and what he changed. 7 pages, 10
     figures. README: a dashboard screenshot.
 

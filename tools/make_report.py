@@ -183,8 +183,6 @@ bullets([
     "PDFs to 2013. It cannot give a monthly CPI from 2019. The IMF republishes the same CAS index every "
     "month through a free API, so I switched to it: the numbers are still CAS's own.",
 ])
-para("The IMF API replaces a source of the approved proposal, so I submit this change for the "
-     "instructor's approval with this report (decision D1b in `docs/PLAN.md`).")
 figure("coverage.png", "Food commodities priced by WFP each month (all markets). The basket of January 2019 "
        "cannot be followed to 2026.")
 

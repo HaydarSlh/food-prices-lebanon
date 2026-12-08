@@ -69,9 +69,7 @@ Be ready to explain **any line** of the code (course rule): re-read `run_pipelin
 
 ## Before submitting (deadline Tuesday 8 December 2026, 9:00 AM)
 
-1. Report (`docs/report/report.docx`): read it through. Check section 2's sentence on the IMF API
-   (if the instructor has answered, write the answer and its date) and section 10, the AI
-   disclosure.
+1. Report (`docs/report/report.docx`): read it through, including section 10, the AI disclosure.
 2. Slides: adjust wording to how you speak.
 3. Export both PDFs: `powershell -File tools/export_pdf.ps1` (or Save As PDF in Word and PowerPoint).
 4. If you re-run the pipeline with new downloads before submitting, the numbers may change: then
