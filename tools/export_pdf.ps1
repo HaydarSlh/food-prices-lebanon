@@ -2,10 +2,12 @@
 # Run from the project root, after editing them:   powershell -File tools/export_pdf.ps1
 # (Same as File > Save As > PDF in Word and PowerPoint; in Word, first update the contents page:
 # right-click it, Update Field.)
+# The slides use the fonts Newsreader, Courier Prime and Caveat (Google Fonts), saved inside the .pptx.
+# If PowerPoint still replaces them, install them: with other fonts the text does not fit its boxes.
 
 $root = (Get-Location).Path
 $report = Join-Path $root "docs\report\report.docx"
-$slides = Join-Path $root "docs\slides\slides.pptx"
+$slides = Join-Path $root "docs\slides\food-prices-lebanon.pptx"
 
 if (Test-Path $report) {
     $word = New-Object -ComObject Word.Application

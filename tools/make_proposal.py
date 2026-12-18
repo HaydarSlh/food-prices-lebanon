@@ -118,7 +118,7 @@ para("DSC 620 - Data Engineering  |  Project Proposal  |  Lebanese American Univ
 heading("Team", 1)
 rich(para(),
      ("Name: ", True, False), ("Haidar Saleh", False, False),
-     ("     LAU ID: ", True, False), ("202205435", False, False),
+     ("     LAU ID: ", True, False), ("(not shown: public repository)", False, False),
      ("     Role: ", True, False),
      ("sole member, responsible for extraction, transformation, storage and analysis.", False, False))
 

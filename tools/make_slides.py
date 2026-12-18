@@ -8,7 +8,8 @@ The 10-minute talk of the plan: question and sources (1.5 min), architecture, st
 quality (2.5), live run (2), Answer tab (2), data problems and their fixes (2). Each slide has
 speaker notes with its timing. The architecture diagram is cut in two halves (one slide each) so
 it can be read on a projector.
-Like the report, the .pptx is the file to edit after this first draft.
+This was the first draft of the slides. The final deck, docs/slides/food-prices-lebanon.pptx, was
+made separately and is not written by this script.
 """
 from pathlib import Path
 
@@ -83,7 +84,7 @@ s = new_slide("Food prices in Lebanese markets since 2019",
               "Title. Introduce yourself and the project in one sentence: a pipeline from four open "
               "sources to a dashboard that answers one question.")
 text_box(s, 0.6, 1.3, 12, 0.6, ["A data pipeline: four open sources → DuckDB warehouse → dashboard"], 20, INK_2)
-text_box(s, 0.6, 5.6, 12, 1.2, ["Haidar Saleh (202205435) · DSC 620 Data Engineering · December 2026",
+text_box(s, 0.6, 5.6, 12, 1.2, ["Haidar Saleh · DSC 620 Data Engineering · December 2026",
                                 "github.com/HaydarSlh/food-prices-lebanon"], 16, INK_2)
 
 # ---------------------------------------------------------------- 2 question (45 s)

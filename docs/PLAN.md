@@ -1,6 +1,6 @@
 # Implementation plan (working copy, 2 December 2026)
 
-DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alone.
+DSC 620 Data Engineering, course project. Haidar Saleh, working alone.
 Due **Tuesday 8 December 2026, 9:00 AM** (GitHub repository, report PDF, slides PDF on Blackboard).
 Presentations 8 to 11 December: 10 minutes + 5 minutes of questions, with a live run.
 
@@ -167,6 +167,13 @@ repeats the one decision that must appear in the report and slides.
   words in `tools/make_report.py`; report-coloured figures with `tools/make_figures.py
   --report-only`; `tools/export_pdf.ps1` fills in the contents page. 11 pages: cover, summary and
   contents, and 9 pages of report (section 12 planned 6 to 8).
+- 18 Dec: PR #9 merged. **Last check of the repository** (branch `final-repo-fixes`): the full run twice
+  into a scratch database gives the same counts and checksums as the main warehouse. Fixed: paths to the
+  old slides file; README's Python versions (3.10 to 3.13: pandas 2.2.3 does not install on 3.14); numpy
+  named in `requirements.txt`; GitHub actions that no longer use Node.js 20; the empty `src/profile/`
+  removed. Slides: the three fonts saved inside the .pptx, RTP's update frequency corrected (every 14
+  days, not weekly), text overlaps on slides 3 and 13 fixed, PDF added. The student ID removed from
+  the files (public repository). `v1.0` moved to the merge of this branch, at Haidar's request.
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
@@ -270,7 +277,7 @@ count check (T1). A response with no series must raise, not return an empty tabl
 > Dear Dr. Audi, the CAS workbook only contains the latest month, and its archive has PDFs only up
 > to 2013, so it cannot give a monthly CPI from 2019. The IMF publishes the same CAS consumer price
 > index (overall and food) monthly since 2019 through its free SDMX API, reusable with attribution.
-> May I use the IMF API for the monthly CPI? Best regards, Haidar Saleh (202205435)
+> May I use the IMF API for the monthly CPI? Best regards, Haidar Saleh
 
 **For the report:** one paragraph in *Sources*: CAS was the planned source; profiling showed it
 publishes only the latest month; the IMF republishes CAS's index monthly, so the numbers are still

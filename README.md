@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/HaydarSlh/food-prices-lebanon/actions/workflows/ci.yml/badge.svg)](https://github.com/HaydarSlh/food-prices-lebanon/actions/workflows/ci.yml)
 
-DSC 620 Data Engineering, course project. Haidar Saleh (202205435), working alone.
+DSC 620 Data Engineering, course project. Haidar Saleh, working alone.
 
 **Question.** Since January 2019, how has a monthly food price index (January 2019 = 100)
 moved in each Lebanese governorate, compared with the consumer price index and the
 market exchange-rate index?
 
-> The pipeline, the dashboard and CI work. Report: `docs/report/report.pdf`; slides: `docs/slides/slides.pdf`.
+> The pipeline, the dashboard and CI work. Report: `docs/report/report.pdf`; slides: `docs/slides/food-prices-lebanon.pdf`.
 
 ![Dashboard, Answer tab: food price index, CPI and exchange-rate index since January 2019](docs/report/figures/dash_chart1_indices.png)
 
@@ -26,7 +26,7 @@ dollar ×59.1, consumer prices ×82.2.*
 
 ## Run it from a fresh clone
 
-Python 3.10 or newer.
+Python 3.10 to 3.13 (the pinned pandas and DuckDB versions have no ready-made package for 3.14).
 
 ```bash
 python -m venv .venv

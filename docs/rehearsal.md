@@ -1,7 +1,8 @@
 # Rehearsal guide: the 10-minute talk and the live run
 
-Talk: 10 minutes + 5 minutes of questions, 8 to 11 December 2026. Slides: `docs/slides/slides.pptx`
-(speaker notes on every slide give the timing). Rehearse twice with the live run (plan, schedule).
+Talk: 10 minutes + 5 minutes of questions, 8 to 11 December 2026. Slides:
+`docs/slides/food-prices-lebanon.pptx` (17 slides; speaker notes on every slide give the
+timing). Rehearse twice with the live run (plan, schedule).
 
 ## Before the talk (10 minutes before)
 
@@ -19,6 +20,9 @@ The live run uses **saved raw files** (`--skip-extract`): no network, about 3 se
 defaults to yesterday; the files used are the newest complete ones on disk (run date 2026-12-01).
 
 ## The talk, minute by minute
+
+This table follows the first draft of the slides (14 slides). In the final deck the order and the slide
+numbers differ (the live run is slide 12): follow the timings in its speaker notes.
 
 | Time | Slide | Say / do |
 | --- | --- | --- |
@@ -41,7 +45,7 @@ defaults to yesterday; the files used are the newest complete ones on disk (run 
 | --- | --- |
 | The Run button says a run is already going on | A lock file is left over: delete `data/state/run.lock`, press Run again |
 | The run fails (red message) | Read the last log line aloud: the failure path is a feature (exit code 1, recorded in run_log). Then run the fallback command in the terminal |
-| The dashboard does not answer | Run `python run_pipeline.py --skip-extract` in the terminal and show the last log line and `logs/run_<date>.log`; show slide 8's screenshot |
+| The dashboard does not answer | Run `python run_pipeline.py --skip-extract` in the terminal and show the last log line and `logs/run_<date>.log`; show the Answer slides (13 and 14) |
 | No network in the room | Nothing changes: the live run never uses the network |
 
 ## Questions to expect (and where the answer is in the code)
