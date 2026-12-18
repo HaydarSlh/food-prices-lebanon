@@ -174,10 +174,11 @@ repeats the one decision that must appear in the report and slides.
   removed. Slides: the three fonts saved inside the .pptx, RTP's update frequency corrected (every 14
   days, not weekly), text overlaps on slides 3 and 13 fixed, PDF added. The student ID removed from
   the files (public repository). `v1.0` moved to the merge of this branch, at Haidar's request.
+- 18 Dec: Haidar confirmed that the instructor approved the IMF API as the CPI source (D1b).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
-   a. **Still to do (Haidar):** email the instructor for approval of the IMF API (draft in section 3).
+   a. (done) The instructor approved the IMF API (the email is in section 3).
    b. ~~Test one request to the IMF API~~ (done: no key needed).
    c. (done) Write `src/extract/imf_cpi.py` (overall CPI `_T` and food CPI `CP01`, monthly index) and
       `stg_imf_cpi`; add T1 for it; add it to `EXTRACTORS` in `src/extract/run.py`.
@@ -256,7 +257,7 @@ claims one causes another.
 | WFP food prices, Lebanon (HDX dataset `wfp-food-prices-for-lebanon`) | CSV file via HDX catalogue API | 40,702 monthly retail prices, 2012-08 to 2026-08, 27 markets, 8 governorates | CC BY-IGO |
 | World Bank Real Time Prices, Lebanon (HDX `lebanon-real-time-prices`, resource "Real Time Currency Prices for Lebanon") | CSV file via HDX catalogue API | Monthly market (unofficial) LBP/USD rate, 27 markets, 2012-01 to 2026-08 | CC BY |
 | World Bank Indicators API | REST API, paginated JSON | `FP.CPI.TOTL` (CPI level), `FP.CPI.TOTL.ZG` (inflation %), `PA.NUS.FCRF` (official rate), 2000 to 2025 | CC BY 4.0 |
-| IMF Consumer Price Index (dataflow `IMF.STA,CPI`) | REST API (SDMX 2.1) | Lebanon's monthly CPI index (December 2013 = 100), overall (`LBN.CPI._T.IX.M`) and food (`LBN.CPI.CP01.IX.M`), from CAS, 2012-01 to 2026-08 (176 months; 2019-01 = 107.2, 2026-08 = 8,816.4) | IMF terms: reuse permitted with attribution. **Needs the instructor's OK** (not on the sheet's list) |
+| IMF Consumer Price Index (dataflow `IMF.STA,CPI`) | REST API (SDMX 2.1) | Lebanon's monthly CPI index (December 2013 = 100), overall (`LBN.CPI._T.IX.M`) and food (`LBN.CPI.CP01.IX.M`), from CAS, 2012-01 to 2026-08 (176 months; 2019-01 = 107.2, 2026-08 = 8,816.4) | IMF terms: reuse permitted with attribution. Approved by the instructor (not on the sheet's list) |
 
 ### CPI source change (2 December)
 
@@ -273,7 +274,7 @@ exact food code with a first request or the dataflow structure). Same rules as e
 timeout, retries on 429 and 5xx, honest User-Agent, raw response saved untouched, manifest line,
 count check (T1). A response with no series must raise, not return an empty table.
 
-**Email to the instructor (send before relying on it):**
+**Email to the instructor (approved):**
 > Dear Dr. Audi, the CAS workbook only contains the latest month, and its archive has PDFs only up
 > to 2013, so it cannot give a monthly CPI from 2019. The IMF publishes the same CAS consumer price
 > index (overall and food) monthly since 2019 through its free SDMX API, reusable with attribution.
