@@ -1,6 +1,7 @@
 # Export the report (.docx) and the slides (.pptx) to PDF with Word and PowerPoint.
 # Run from the project root, after editing them:   powershell -File tools/export_pdf.ps1
-# (Same as File > Save As > PDF in Word and PowerPoint.)
+# (Same as File > Save As > PDF in Word and PowerPoint; in Word, first update the contents page:
+# right-click it, Update Field.)
 
 $root = (Get-Location).Path
 $report = Join-Path $root "docs\report\report.docx"
@@ -8,7 +9,9 @@ $slides = Join-Path $root "docs\slides\slides.pptx"
 
 if (Test-Path $report) {
     $word = New-Object -ComObject Word.Application
-    $doc = $word.Documents.Open($report, $false, $true)              # read-only
+    $doc = $word.Documents.Open($report)
+    $doc.TablesOfContents.Item(1).Update()                           # section titles and page numbers
+    $doc.Save()                                                      # keep them in the .docx too
     $doc.ExportAsFixedFormat(($report -replace "\.docx$", ".pdf"), 17)  # 17 = PDF
     "report: $($doc.ComputeStatistics(2)) pages"                      # 2 = pages
     $doc.Close($false)
