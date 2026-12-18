@@ -167,6 +167,11 @@ repeats the one decision that must appear in the report and slides.
   words in `tools/make_report.py`; report-coloured figures with `tools/make_figures.py
   --report-only`; `tools/export_pdf.ps1` fills in the contents page. 11 pages: cover, summary and
   contents, and 9 pages of report (section 12 planned 6 to 8).
+- 18 Dec: PR #9 merged. **Last check of the repository** (branch `final-repo-fixes`): the full run twice
+  into a scratch database gives the same counts and checksums as the main warehouse. Fixed: paths to the
+  old slides file; README's Python versions (3.10 to 3.13: pandas 2.2.3 does not install on 3.14); numpy
+  named in `requirements.txt`; GitHub actions that no longer use Node.js 20; the empty `src/profile/`
+  removed.
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):

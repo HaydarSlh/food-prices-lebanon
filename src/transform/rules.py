@@ -237,8 +237,9 @@ def br5_commodity_price(prices: pd.DataFrame) -> pd.DataFrame:
     The median, not the mean: a wrong price in a minority of markets does not move it. It cannot
     correct a month in which most markets jump together, as tomato paste in April 2021 (21 of 22
     markets about 10 times March and May): such months stay visible in chart 3, and their rows
-    are flagged is_outlier in fact_price. A market without a value (NULL) is left out of the median. Returns commodity, month, median_usd_market, median_usd_official_per_unit,
-    n_markets; one row per (commodity, month).
+    are flagged is_outlier in fact_price. A market without a value (NULL) is left out of the median.
+    Returns commodity, month, median_usd_market, median_usd_official_per_unit, n_markets;
+    one row per (commodity, month).
     """
     out = (prices.groupby(["commodity", "month"])
                  .agg(median_usd_market=("usd_market", "median"),

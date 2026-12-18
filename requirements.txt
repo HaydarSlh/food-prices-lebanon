@@ -1,4 +1,6 @@
 pandas==2.2.3
+# used directly by src/transform/rules.py; a range, so pip picks the numpy that fits your Python version
+numpy>=1.26,<3
 requests==2.32.3
 urllib3==2.2.3
 python-dotenv==1.0.1

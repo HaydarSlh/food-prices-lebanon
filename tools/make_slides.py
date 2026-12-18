@@ -8,7 +8,8 @@ The 10-minute talk of the plan: question and sources (1.5 min), architecture, st
 quality (2.5), live run (2), Answer tab (2), data problems and their fixes (2). Each slide has
 speaker notes with its timing. The architecture diagram is cut in two halves (one slide each) so
 it can be read on a projector.
-Like the report, the .pptx is the file to edit after this first draft.
+This was the first draft of the slides. The final deck, docs/slides/food-prices-lebanon.pptx, was
+made separately and is not written by this script.
 """
 from pathlib import Path
 
