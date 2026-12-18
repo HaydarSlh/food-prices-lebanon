@@ -160,6 +160,13 @@ repeats the one decision that must appear in the report and slides.
   numbers (National ×63.2, dollar ×59.1, CPI ×82.2, tile 2 "0.0%"); governorate filter set to Beirut:
   ×73.0. No lock file left after stopping the dashboard. (The warehouse now holds run 2026-12-07,
   made from the same raw files as 2026-12-01: the numbers are the same.)
+- 18 Dec: **report redesigned** (branch `report-design`; after the graded `v1.0`, the tag is not
+  moved). Same content and numbers, new look: green cover whose bars are the real national food
+  index, summary and contents page, numbered sections and subsections, green table headers with
+  captions, amber note boxes, running header and footer. The look is in `tools/report_style.py`, the
+  words in `tools/make_report.py`; report-coloured figures with `tools/make_figures.py
+  --report-only`; `tools/export_pdf.ps1` fills in the contents page. 11 pages: cover, summary and
+  contents, and 9 pages of report (section 12 planned 6 to 8).
 
 **Next, in order**
 1. **CPI source switch** (section 3, "CPI source change"):
