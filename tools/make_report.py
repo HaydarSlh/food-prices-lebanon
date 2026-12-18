@@ -30,7 +30,7 @@ label("consumer prices and the dollar, by governorate", SANS, 11, "#dfe9e2", aft
 
 label("Bars: the national food price index, every month from January 2019 (100) to August 2026 (6,323)",
       SANS, 8, MUTED, before=84, after=34)
-for name, lines in [("PREPARED BY", ["Haidar Saleh", "Student ID 202205435, working alone"]),
+for name, lines in [("PREPARED BY", ["Haidar Saleh", "Working alone"]),
                     ("INSTRUCTOR", ["Dr. Audi"]),
                     ("CODE, DATA TESTS, CI AND DASHBOARD",
                      ["github.com/HaydarSlh/food-prices-lebanon", "Tag v1.0"])]:
